@@ -1,0 +1,19 @@
+{
+  "name": "@amorly/content",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./index.ts" },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p .",
+    "lint": "tsx lint.ts packs"
+  },
+  "dependencies": {
+    "@amorly/engine": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "tsx": "4.23.15"
+  }
+}

@@ -1,0 +1,18 @@
+# Decisions log
+
+Smaller calls made while building. Hard-to-reverse ones are ADRs in `docs/adr/`.
+
+## Milestone 1
+
+- **Monorepo with pnpm workspaces**: `packages/engine`, `content`, later `apps/web` and `apps/worker`. pnpm is already installed and is strict about phantom deps.
+- **TypeScript 6.0, not 7.0**: 7.0 (native port) is out, but Vite/Vitest/Workers tooling has had less time on it. Revisit at Milestone 5.
+- **"Moment tile" vs "Daily Moment"**: kept both words but they are different things (glossary). Code uses `moment` for the Road tile kind and `daily` for Daily Moments to keep them apart.
+- **"Ending" vs "Ending a Space"**: the Season's Ending is a noun; ending a Space is always written as the full phrase. Code uses `ending` and `endSpace`.
+- **Road layout is decided at Season start from the seed**: positions get a kind (choice, moment, milestone, companion); which Tile of that kind appears is drawn when a Partner lands, so Flags set earlier shape it. Milestones sit at fixed quarters so both Partners pass them.
+- **Each landing draws its own Tile**: two Partners landing on the same position at different times can see different Tiles. Simpler than freezing the position, and landing at the same time on the same position becomes a Companion event anyway.
+- **Bond is 0..100, starts at 50, clamped**. Choice effects are limited to -10..+10 by lint.
+- **Playful tone includes sweet tiles; sweet tone excludes playful tiles.** Sweet is the safer subset.
+- **Engine-set Flags**: the engine sets `companion.arrived` so content can require it. Lint treats it as always reachable.
+- **Companion naming**: the Partner who lands on the shared Tile names the Companion; the name is a ContentBlob id. "Naming together" becomes a UI flow in Milestone 2 (both see the prompt; first submit wins, other can suggest a rename).
+- **Finishing**: a Partner who reaches the last position stops rolling. When both have finished the engine picks the first Ending (by pack order) whose Flag and Bond conditions match. Lint requires one Ending with no conditions as the fallback.
+- **Engine returns results, does not throw**: `apply` returns `{ ok: true, state, entries } | { ok: false, error }` so the DO can answer clients without try/catch on expected cases (already rolled today, not your pending tile...).

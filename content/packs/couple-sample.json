@@ -1,0 +1,173 @@
+{
+  "id": "couple-sample",
+  "version": 1,
+  "language": "en",
+  "relationship": "couple",
+  "tiles": [
+    {
+      "id": "overlap-ten-minutes",
+      "kind": "choice",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "{partner} is about to sleep and you've just woken up. You have ten minutes of overlap.",
+      "options": [
+        { "label": "Call anyway, bed hair and all", "effects": { "bond": 5, "setFlags": ["early-calls"] } },
+        { "label": "Leave a voice note for their morning", "effects": { "bond": 3 } }
+      ]
+    },
+    {
+      "id": "shop-window",
+      "kind": "choice",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "You walk past a shop window with something in it that {partner} would laugh at for a week.",
+      "options": [
+        { "label": "Post it to them with no explanation", "effects": { "bond": 4, "setFlags": ["sent-parcel"] } },
+        { "label": "Take a photo and save it for the next visit", "effects": { "bond": 2 } }
+      ]
+    },
+    {
+      "id": "parcel-opened",
+      "kind": "choice",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 2,
+      "requires": { "all": ["sent-parcel"] },
+      "text": "{partner} opens your parcel on a video call and tries very hard not to look pleased.",
+      "options": [
+        { "label": "Ask where they're going to put it", "effects": { "bond": 4 } },
+        { "label": "Admit you nearly kept it", "effects": { "bond": 3 } }
+      ]
+    },
+    {
+      "id": "phone-on-silent",
+      "kind": "choice",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "Your phone was on silent all afternoon and {partner} called twice.",
+      "options": [
+        { "label": "Call back and tell them the whole boring reason", "effects": { "bond": 3 } },
+        { "label": "Text 'sorry, later?' and remember at midnight", "effects": { "bond": -4 } }
+      ]
+    },
+    {
+      "id": "three-second-lag",
+      "kind": "choice",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "Two screens, one film, a three-second lag.",
+      "options": [
+        { "label": "Count down and press play together", "effects": { "bond": 5, "setFlags": ["film-nights"] } },
+        { "label": "Each pick a film and swap reviews", "effects": { "bond": 3 } },
+        { "label": "Fall asleep twenty minutes in", "effects": { "bond": -1 } }
+      ]
+    },
+    {
+      "id": "visit-moves-again",
+      "kind": "choice",
+      "tone": "playful",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "The visit you planned has moved by three weeks. Again.",
+      "options": [
+        { "label": "Say it's fine when it isn't quite", "effects": { "bond": -5 } },
+        { "label": "Say it's annoying, then plan something for the old date", "effects": { "bond": 6 } },
+        { "label": "Start a paper countdown and cross days off on camera", "effects": { "bond": 4, "setFlags": ["countdown"] } }
+      ]
+    },
+    {
+      "id": "window-view",
+      "kind": "moment",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "Describe what you can see from the nearest window, for {partner}."
+    },
+    {
+      "id": "small-win",
+      "kind": "moment",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "Tell {partner} one small thing that went right today."
+    },
+    {
+      "id": "look-back",
+      "kind": "milestone",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "Another stretch of the Road behind you both. Our Story is getting longer."
+    },
+    {
+      "id": "companion-and-the-letter",
+      "kind": "companion",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "requires": { "all": ["companion.arrived"] },
+      "text": "{companionName} has taken a great interest in the last thing {partner} sent you.",
+      "variants": {
+        "cat": "{companionName} is asleep on the last thing {partner} sent you, and won't move.",
+        "plant": "{companionName} has leaned toward the last thing {partner} sent you, like it's the sun."
+      }
+    }
+  ],
+  "endings": [
+    {
+      "id": "fellow-travellers",
+      "relationship": "couple",
+      "title": "Fellow travellers",
+      "requires": { "any": ["early-calls", "film-nights", "countdown"] },
+      "bond": { "min": 65 },
+      "text": "You found ways to share ordinary days from far apart: early calls, bad lag, small rituals that were only yours. That's most of what closeness is."
+    },
+    {
+      "id": "steady",
+      "relationship": "couple",
+      "title": "Steady",
+      "bond": { "min": 45 },
+      "text": "Not every day lined up, and you kept turning up for each other anyway. The Road is longer behind you than it looked at the start."
+    },
+    {
+      "id": "still-writing",
+      "relationship": "couple",
+      "title": "Still writing it",
+      "text": "Some stretches were hard. You both kept walking, and every line in Our Story is one you wrote together."
+    }
+  ],
+  "companionBeats": [
+    {
+      "stage": 0,
+      "text": "You both landed on the same spot, and a small {companion} was waiting there. It needs a name.",
+      "variants": {
+        "baby": "You both landed on the same spot, and a baby was waiting there. They need a name.",
+        "plant": "You both landed on the same spot, and a seedling had pushed up between you. It needs a name."
+      }
+    },
+    {
+      "stage": 1,
+      "text": "{companionName} has started following you both along the Road.",
+      "variants": { "plant": "{companionName} has put out a second leaf." }
+    },
+    {
+      "stage": 2,
+      "text": "{companionName} knows the sound of {partner}'s voice on the phone now.",
+      "variants": { "plant": "{companionName} turns toward the phone whenever {partner} calls. Probably the light." }
+    },
+    {
+      "stage": 3,
+      "text": "{companionName} is all grown up, and still falls asleep on whoever is closest.",
+      "variants": { "plant": "{companionName} needs a bigger pot. Nobody is surprised." }
+    }
+  ],
+  "daily": [
+    { "id": "breakfast-honestly", "type": "line", "tone": "sweet", "relationship": "couple", "text": "What did you have for breakfast? Honestly." },
+    { "id": "window-or-aisle", "type": "this-or-that", "tone": "sweet", "relationship": "couple", "text": "On the next trip to see {partner}:", "choices": ["Window seat", "Aisle seat"] },
+    { "id": "where-you-are", "type": "photo", "tone": "sweet", "relationship": "couple", "text": "Show {partner} where you're sitting right now." }
+  ]
+}
