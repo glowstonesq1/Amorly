@@ -6,7 +6,8 @@
   "scripts": {
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
-    "lint:content": "pnpm --filter @amorly/content lint"
+    "lint:content": "pnpm --filter @amorly/content lint",
+    "e2e": "node e2e/two-partners.mjs"
   },
   "devDependencies": {
     "typescript": "6.0.3",
