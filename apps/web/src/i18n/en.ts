@@ -256,6 +256,10 @@ export const en = {
   "end.confirm": "End this Space",
 
   // expiry, closed, lock, offline, errors
+  "rebind.label": "Re-invite",
+  "rebind.body": "{name} opened a re-invite for your place in this Space, for when a phone is lost. If you still have this phone, you can cancel it.",
+  "rebind.cancel": "Cancel the re-invite",
+  "rebind.cancelled": "Cancelled. Your place stays on this phone.",
   "expiry.label": "About this Space",
   "expiry.twoDays": "Two days left in this Space. You can keep going together, or save the Keepsake.",
   "expiry.day": "Less than a day left in this Space. You can keep going together, or save the Keepsake.",

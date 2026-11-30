@@ -32,7 +32,8 @@ import type { AppEnv } from "./env";
 import { content, pack, packRef } from "./pack";
 import { formatCode, hashCode, newCode, pairingStub } from "./pairing";
 import { parseSubscription, sendPush, type StoredSubscription } from "./push";
-import { isRecord, randomHex, rollDie, safeEqual, sha256Hex } from "./util";
+import { cleanText, isRecord, randomHex, rollDie, safeEqual, sha256Hex } from "./util";
+import type { IntentX, SpaceViewX } from "./wire";
 
 const DAY = 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
@@ -40,10 +41,19 @@ const GRACE_MS = 7 * DAY;
 const ABANDON_MS = 7 * DAY; // an unjoined Space is deleted after this long
 const THINK_COOLDOWN_MS = 10 * 60 * 1000;
 const MAX_BLOB_BYTES = 200 * 1024;
-const MAX_BLOBS = 1000;
+const MAX_SPACE_BLOB_BYTES = 50 * 1024 * 1024;
+const MAX_BLOBS_PER_SLOT = 300;
+const BLOB_GRACE_MS = HOUR;
+const PUSH_COOLDOWN_MS = 10 * 60 * 1000;
+const REBIND_IDLE_MS = 12 * HOUR;
+const TICKET_TTL_MS = 30_000;
 const MAX_APPLIED = 500;
 const MAX_SOCKETS_PER_SLOT = 4;
 const TEST_ALARM_PARK_MS = 6 * HOUR;
+
+const UNREFERENCED = `kind='webp'
+  AND NOT EXISTS (SELECT 1 FROM answers a WHERE a.json LIKE '%' || blobs.id || '%')
+  AND NOT EXISTS (SELECT 1 FROM daily d WHERE d.json LIKE '%' || blobs.id || '%')`;
 
 type Slot = PartnerIndex;
 const other = (s: Slot): Slot => (s === 0 ? 1 : 0);
@@ -53,6 +63,8 @@ interface Invite {
   codeHash: string;
   expiresAt: number;
   inviter: Slot;
+  /** true: replaces the other Partner's Device (re-invite). false: first join code. */
+  rebind: boolean;
 }
 
 interface Meta {
@@ -169,7 +181,8 @@ export class SpaceDO extends DurableObject<AppEnv> {
         "CREATE TABLE partners (slot INTEGER PRIMARY KEY, name TEXT, tz TEXT, city TEXT, lat REAL, lon REAL, token_hash TEXT, joined INTEGER NOT NULL DEFAULT 0)",
       );
       this.sql("CREATE TABLE story (seq INTEGER PRIMARY KEY, json TEXT NOT NULL)");
-      this.sql("CREATE TABLE blobs (id TEXT PRIMARY KEY, kind TEXT NOT NULL, bytes BLOB NOT NULL, created INTEGER NOT NULL)");
+      this.sql("CREATE TABLE blobs (id TEXT PRIMARY KEY, kind TEXT NOT NULL, slot INTEGER NOT NULL, bytes BLOB NOT NULL, created INTEGER NOT NULL)");
+      this.sql("CREATE TABLE tickets (h TEXT PRIMARY KEY, slot INTEGER NOT NULL, exp INTEGER NOT NULL)");
       this.sql("CREATE TABLE answers (seq INTEGER NOT NULL, slot INTEGER NOT NULL, json TEXT NOT NULL, PRIMARY KEY (seq, slot))");
       this.sql("CREATE TABLE daily (day TEXT NOT NULL, slot INTEGER NOT NULL, json TEXT NOT NULL, PRIMARY KEY (day, slot))");
       this.sql("CREATE TABLE push (slot INTEGER PRIMARY KEY, json TEXT NOT NULL)");
@@ -195,9 +208,10 @@ export class SpaceDO extends DurableObject<AppEnv> {
         warned48: false,
         warned24: false,
         lastThink: [null, null],
-        invite: { code, codeHash, expiresAt, inviter: 0 },
+        invite: { code, codeHash, expiresAt, inviter: 0, rebind: false },
       };
       this.saveMeta(meta);
+      this.setKv("seen", [now, null]);
     });
     this.ready = true;
     await this.reschedule();
@@ -225,7 +239,13 @@ export class SpaceDO extends DurableObject<AppEnv> {
     if (kind === "join") {
       if (m.status !== "waiting" || rows[slot].joined) return { ok: false };
     } else {
-      if (m.status === "waiting" || !rows[0].joined || !rows[1].joined) return { ok: false };
+      if (m.status !== "active" || !rows[0].joined || !rows[1].joined) return { ok: false };
+      // A Device that was seen recently (or is connected) cannot be replaced: the code stays open.
+      const seen = this.getKv<[number | null, number | null]>("seen")?.[slot] ?? null;
+      const now = this.now();
+      if (this.ctx.getWebSockets(String(slot)).length > 0 || (seen !== null && now - seen < REBIND_IDLE_MS)) {
+        return { ok: false };
+      }
     }
 
     if (kind === "rebind") this.closeSlot(slot, 4001, "revoked"); // revoke the old Device before the new one is bound
@@ -233,6 +253,7 @@ export class SpaceDO extends DurableObject<AppEnv> {
       this.sql("UPDATE partners SET name=?, tz=?, token_hash=?, joined=1 WHERE slot=?", cleanName, tz, tokenHash, slot);
       this.sql("DELETE FROM push WHERE slot=?", slot);
       m.invite = null;
+      this.touchSeen(slot, true);
       if (kind === "join") {
         const p0 = this.partners()[0];
         const now = this.now();
@@ -272,12 +293,13 @@ export class SpaceDO extends DurableObject<AppEnv> {
       // Compare against every row so timing does not depend on which slot matched.
       if (p.joined && p.token_hash && safeEqual(p.token_hash, hash)) found = p.slot;
     }
+    if (found !== null) this.touchSeen(found);
     return found;
   }
 
   // ---------- views ----------
 
-  async view(slot: Slot): Promise<SpaceView | null> {
+  async view(slot: Slot): Promise<SpaceViewX | null> {
     if (!(await this.live())) return null;
     return this.buildView(slot);
   }
@@ -294,7 +316,7 @@ export class SpaceDO extends DurableObject<AppEnv> {
     return JSON.parse(json) as ContentBlob;
   }
 
-  private buildView(slot: Slot): SpaceView {
+  private buildView(slot: Slot): SpaceViewX {
     const m = this.meta();
     const rows = this.partners();
     const now = this.now();
@@ -379,12 +401,16 @@ export class SpaceDO extends DurableObject<AppEnv> {
       story,
       daily,
       pendingInvite: inv ? { code: formatCode(inv.code), expiresAt: inv.expiresAt } : null,
+      pendingRebind:
+        m.invite && m.invite.rebind && m.invite.inviter !== slot && m.invite.expiresAt > now
+          ? { expiresAt: m.invite.expiresAt }
+          : null,
     };
   }
 
   // ---------- intents ----------
 
-  private parseIntent(raw: unknown): Intent | null {
+  private parseIntent(raw: unknown): IntentX | null {
     if (!isRecord(raw)) return null;
     const { id, type } = raw;
     if (typeof id !== "string" || !/^[A-Za-z0-9_-]{8,64}$/.test(id)) return null;
@@ -394,12 +420,13 @@ export class SpaceDO extends DurableObject<AppEnv> {
       case "THINKING_OF_YOU":
       case "KEEP_GOING":
       case "REINVITE":
+      case "CANCEL_REINVITE":
       case "DAILY_ANSWER":
       case "MOMENT_ANSWER":
       case "NAME_COMPANION":
       case "SET_PROFILE":
       case "CHOOSE":
-        return raw as unknown as Intent; // field-level checks happen in the handlers
+        return raw as unknown as IntentX; // field-level checks happen in the handlers
       default:
         return null;
     }
@@ -423,6 +450,8 @@ export class SpaceDO extends DurableObject<AppEnv> {
     let res: Handled;
     if (intent.type === "REINVITE") {
       res = await this.reinvite(slot, m);
+    } else if (intent.type === "CANCEL_REINVITE") {
+      res = await this.cancelReinvite();
     } else {
       res = this.ctx.storage.transactionSync(() => this.handle(slot, intent, m));
     }
@@ -458,7 +487,7 @@ export class SpaceDO extends DurableObject<AppEnv> {
     switch (v.kind) {
       case "text": {
         if (typeof v.text !== "string") return null;
-        const text = v.text.trim();
+        const text = cleanText(v.text);
         return text.length >= 1 && text.length <= 140 ? { kind: "text", text } : null;
       }
       case "choice":
@@ -483,7 +512,7 @@ export class SpaceDO extends DurableObject<AppEnv> {
     }
   }
 
-  private handle(slot: Slot, intent: Intent, m: Meta): Handled {
+  private handle(slot: Slot, intent: Exclude<IntentX, { type: "CANCEL_REINVITE" }>, m: Meta): Handled {
     const now = this.now();
     switch (intent.type) {
       case "ROLL": {
@@ -530,8 +559,9 @@ export class SpaceDO extends DurableObject<AppEnv> {
         if (!r.ok) return r;
         const blob: ContentBlob = { kind: "text", text: name };
         this.sql(
-          "INSERT INTO blobs(id, kind, bytes, created) VALUES (?, 'content', ?, ?)",
+          "INSERT INTO blobs(id, kind, slot, bytes, created) VALUES (?, 'content', ?, ?, ?)",
           nameRef,
+          slot,
           new TextEncoder().encode(JSON.stringify(blob)).buffer as ArrayBuffer,
           now,
         );
@@ -587,7 +617,8 @@ export class SpaceDO extends DurableObject<AppEnv> {
 
       case "KEEP_GOING": {
         if (m.duration === null || m.expiresAt === null) return fail("bad_request");
-        if (!m.keepGoing.includes(slot)) m.keepGoing.push(slot);
+        if (m.keepGoing.includes(slot)) return { ok: true, notify: false, broadcast: false };
+        m.keepGoing.push(slot);
         if (m.keepGoing.length >= 2) {
           m.expiresAt = Math.max(now, m.expiresAt) + m.duration * DAY;
           m.status = "active";
@@ -606,11 +637,11 @@ export class SpaceDO extends DurableObject<AppEnv> {
   }
 
   private checkName(s: string): string | null {
-    const t = s.trim();
+    const t = cleanText(s);
     return t.length >= 1 && t.length <= 24 ? t : null;
   }
 
-  private setProfile(slot: Slot, i: Extract<Intent, { type: "SET_PROFILE" }>, m: Meta): Handled {
+  private setProfile(slot: Slot, i: Extract<IntentX, { type: "SET_PROFILE" }>, m: Meta): Handled {
     const p = this.partners()[slot];
     let { name, tz, city, lat, lon } = p;
     if ("name" in i && i.name !== undefined) {
@@ -624,7 +655,7 @@ export class SpaceDO extends DurableObject<AppEnv> {
     }
     if ("city" in i && i.city !== undefined) {
       if (i.city === null) city = null;
-      else if (typeof i.city === "string" && i.city.trim().length <= 60) city = i.city.trim() || null;
+      else if (typeof i.city === "string" && cleanText(i.city).length <= 60) city = cleanText(i.city) || null;
       else return fail("bad_request");
     }
     const coord = (v: unknown, max: number): number | null | undefined =>
@@ -632,12 +663,12 @@ export class SpaceDO extends DurableObject<AppEnv> {
     if ("lat" in i && i.lat !== undefined) {
       const v = coord(i.lat, 90);
       if (v === undefined) return fail("bad_request");
-      lat = v;
+      lat = v === null ? null : Math.round(v * 10) / 10;
     }
     if ("lon" in i && i.lon !== undefined) {
       const v = coord(i.lon, 180);
       if (v === undefined) return fail("bad_request");
-      lon = v;
+      lon = v === null ? null : Math.round(v * 10) / 10;
     }
     if (tz !== p.tz && m.status !== "waiting") {
       const r = this.engine(slot, { type: "SET_TIMEZONE", partner: slot, tz: tz! });
@@ -651,6 +682,7 @@ export class SpaceDO extends DurableObject<AppEnv> {
   private async reinvite(slot: Slot, m: Meta): Promise<Handled> {
     const rows = this.partners();
     const waiting = m.status === "waiting";
+    if (!waiting && m.status !== "active") return fail("not_ready");
     if (waiting) {
       if (slot !== 0 || rows[1].joined) return fail("not_ready");
     } else if (m.status !== "active" || !rows[0].joined || !rows[1].joined) return fail("not_ready");
@@ -672,13 +704,62 @@ export class SpaceDO extends DurableObject<AppEnv> {
       if (!this.ready) return fail("unauthorized");
       const fresh = this.meta();
       if (fresh.invite) await pairingStub(this.env, fresh.invite.codeHash).revoke().catch(() => {});
+      if (!this.ready) return fail("unauthorized");
       // The record follows the Space clock (identical to real time outside tests).
-      fresh.invite = { code, codeHash, expiresAt: this.now() + (expiresAt - Date.now()), inviter: slot };
+      fresh.invite = { code, codeHash, expiresAt: this.now() + (expiresAt - Date.now()), inviter: slot, rebind: !waiting };
       this.saveMeta(fresh);
       return { ok: true, notify: false };
     } finally {
       this.inviting = false;
     }
+  }
+
+  /** Server-side "last seen" per slot. Never exposed in a view. Writes are throttled to once a minute. */
+  private touchSeen(slot: Slot, force = false) {
+    const seen = this.getKv<[number | null, number | null]>("seen") ?? [null, null];
+    const now = this.now();
+    if (!force && seen[slot] !== null && now - seen[slot]! < 60_000 && now >= seen[slot]!) return;
+    seen[slot] = now;
+    this.setKv("seen", seen);
+  }
+
+  private async cancelReinvite(): Promise<Handled> {
+    const m = this.meta();
+    if (m.invite?.rebind) {
+      const dead = m.invite;
+      m.invite = null;
+      this.saveMeta(m);
+      await pairingStub(this.env, dead.codeHash).revoke().catch(() => {});
+    }
+    return { ok: true, notify: false };
+  }
+
+  // ---------- WebSocket tickets ----------
+
+  /** A single-use, 30 s ticket to open the WebSocket without putting the Device token in a URL. */
+  async wsTicket(slot: Slot): Promise<string | null> {
+    if (!(await this.live())) return null;
+    const ticket = randomHex(32);
+    const h = await sha256Hex(ticket);
+    if (!this.ready) return null;
+    const now = this.now();
+    this.sql("DELETE FROM tickets WHERE exp < ?", now);
+    this.sql("DELETE FROM tickets WHERE h IN (SELECT h FROM tickets ORDER BY exp LIMIT max(0, (SELECT COUNT(*) FROM tickets) - 19))");
+    this.sql("INSERT INTO tickets(h, slot, exp) VALUES (?,?,?)", h, slot, now + TICKET_TTL_MS);
+    return ticket;
+  }
+
+  async redeemTicket(ticket: string): Promise<Slot | null> {
+    if (!this.ready || typeof ticket !== "string" || !/^[0-9a-f]{64}$/.test(ticket)) return null;
+    const h = await sha256Hex(ticket);
+    if (!this.ready) return null;
+    const row = this.sql("SELECT slot, exp FROM tickets WHERE h=?", h).toArray()[0];
+    if (!row) return null;
+    this.sql("DELETE FROM tickets WHERE h=?", h); // single use
+    if ((row.exp as number) < this.now()) return null;
+    const slot = row.slot as Slot;
+    this.touchSeen(slot);
+    return slot;
   }
 
   private thinkOfYou(to: Slot) {
@@ -692,16 +773,18 @@ export class SpaceDO extends DurableObject<AppEnv> {
 
   async putBlob(slot: Slot, bytes: ArrayBuffer): Promise<Result<{ blobId: string }>> {
     if (!(await this.live())) return fail("unauthorized");
-    void slot;
     const m = this.meta();
     if (m.status === "grace") return fail("read_only");
     if (m.status === "waiting") return fail("not_ready");
     if (bytes.byteLength === 0 || bytes.byteLength > MAX_BLOB_BYTES) return fail("bad_request");
     if (!isWebp(new Uint8Array(bytes, 0, Math.min(12, bytes.byteLength)))) return fail("bad_request");
-    const count = this.sql("SELECT COUNT(*) AS c FROM blobs WHERE kind='webp'").one().c as number;
-    if (count >= MAX_BLOBS) return fail("bad_request");
+    this.gcBlobs();
+    const count = this.sql("SELECT COUNT(*) AS c FROM blobs WHERE kind='webp' AND slot=?", slot).one().c as number;
+    const total = this.sql("SELECT COALESCE(SUM(length(bytes)), 0) AS n FROM blobs WHERE kind='webp'").one().n as number;
+    if (count >= MAX_BLOBS_PER_SLOT || total + bytes.byteLength > MAX_SPACE_BLOB_BYTES) return fail("bad_request");
     const id = randomHex(16);
-    this.sql("INSERT INTO blobs(id, kind, bytes, created) VALUES (?, 'webp', ?, ?)", id, bytes, this.now());
+    this.sql("INSERT INTO blobs(id, kind, slot, bytes, created) VALUES (?, 'webp', ?, ?, ?)", id, slot, bytes, this.now());
+    await this.reschedule();
     return { ok: true, blobId: id };
   }
 
@@ -729,6 +812,12 @@ export class SpaceDO extends DurableObject<AppEnv> {
     if (!this.ready) return;
     const r = this.sql("SELECT json FROM push WHERE slot=?", slot).toArray()[0];
     if (!r) return;
+    // At most one push per recipient per 10 minutes, whatever the cause.
+    const last = this.getKv<[number | null, number | null]>("pushAt") ?? [null, null];
+    const now = this.now();
+    if (last[slot] !== null && now >= last[slot]! && now - last[slot]! < PUSH_COOLDOWN_MS) return;
+    last[slot] = now;
+    this.setKv("pushAt", last);
     const result = await sendPush(this.env, JSON.parse(r.json as string) as StoredSubscription);
     if (result === "gone" && this.ready) this.sql("DELETE FROM push WHERE slot=?", slot);
   }
@@ -774,6 +863,7 @@ export class SpaceDO extends DurableObject<AppEnv> {
     if (!(await this.live()) || (slotHeader !== "0" && slotHeader !== "1")) return new Response(null, { status: 401 });
     if (request.headers.get("Upgrade") !== "websocket") return new Response(null, { status: 426 });
     const slot = Number(slotHeader) as Slot;
+    this.touchSeen(slot);
     const { 0: client, 1: server } = new WebSocketPair();
     const existing = this.ctx.getWebSockets(String(slot));
     if (existing.length >= MAX_SOCKETS_PER_SLOT) {
@@ -804,8 +894,10 @@ export class SpaceDO extends DurableObject<AppEnv> {
 
   // ---------- lifecycle ----------
 
-  private nextEvent(m: Meta): { at: number; kind: "warn48" | "warn24" | "expire" | "delete" | "invite" | "abandon" } | null {
-    const ev: { at: number; kind: "warn48" | "warn24" | "expire" | "delete" | "invite" | "abandon" }[] = [];
+  private nextEvent(m: Meta): { at: number; kind: "warn48" | "warn24" | "expire" | "delete" | "invite" | "abandon" | "gc" } | null {
+    const ev: { at: number; kind: "warn48" | "warn24" | "expire" | "delete" | "invite" | "abandon" | "gc" }[] = [];
+    const oldest = this.sql(`SELECT MIN(created) AS c FROM blobs WHERE ${UNREFERENCED}`).one().c as number | null;
+    if (oldest !== null) ev.push({ at: oldest + BLOB_GRACE_MS, kind: "gc" });
     if (m.invite) ev.push({ at: m.invite.expiresAt, kind: "invite" });
     if (m.status === "waiting") ev.push({ at: m.createdAt + ABANDON_MS, kind: "abandon" });
     if (m.status === "active" && m.expiresAt !== null) {
@@ -816,6 +908,11 @@ export class SpaceDO extends DurableObject<AppEnv> {
     if (m.status === "grace" && m.graceEndsAt !== null) ev.push({ at: m.graceEndsAt, kind: "delete" });
     ev.sort((a, b) => a.at - b.at);
     return ev[0] ?? null;
+  }
+
+  /** Delete uploads that no answer references one hour after they were uploaded. */
+  private gcBlobs() {
+    this.sql(`DELETE FROM blobs WHERE created <= ? AND ${UNREFERENCED}`, this.now() - BLOB_GRACE_MS);
   }
 
   private async reschedule() {
@@ -866,6 +963,9 @@ export class SpaceDO extends DurableObject<AppEnv> {
           this.afterChange(null);
           break;
         }
+        case "gc":
+          this.gcBlobs();
+          break;
         case "abandon":
           await this.wipe();
           return;

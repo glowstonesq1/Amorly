@@ -18,3 +18,10 @@ Cloudflare Worker + three SQLite-backed Durable Objects. No R2, KV, D1, analytic
 - No counters / analytics of any kind (skipped on purpose for now).
 - Unknown `/api/*` returns 404 `{ok:false,error:"bad_request"}`; an unexpected exception returns 500 with the same body.
 - Success bodies are the bare contract types (`CreateSpaceResponse`, `JoinResponse`, `SpaceView`); `IntentResponse` has `ok:true`. Errors are always `{ok:false,error}`.
+
+## Security hardening (audit round)
+- **Rebind takeover:** a re-invite code can only be redeemed if the target slot has no open socket and was not seen (authenticated request, ticket redemption or socket connect) in the last 12 h (`seen` kv row, never in a view). A refused or failed bind puts the code back (`PairingCodeDO.restore`) so it is not burned. Rebind needs status `active`. The target sees `pendingRebind` and either Partner can `CANCEL_REINVITE`.
+- **WebSocket auth:** `POST /api/space/ws-ticket` -> `{ticket}` (32 random bytes hex, single use, 30 s, stored hashed) then `GET /api/space/ws?ticket=<spaceId>.<ticket>`. **`?auth=<spaceId>.<token>` is DEPRECATED** (tokens in URLs end up in logs) and kept only until the web client switches.
+- Push: endpoint host allowlist (fcm.googleapis.com, updates.push.services.mozilla.com, push.services.mozilla.com, push.apple.com, notify.windows.com); at most one push per recipient per 10 min (`pushAt` kv); repeated KEEP_GOING is a silent no-op.
+- Blobs: 50 MB per Space, 300 per slot, unreferenced uploads deleted one hour after upload (alarm event `gc`, also on each upload).
+- IPv6 rate-limit keys use the /64; global pair-attempt limit 600 per 10 min (`RateLimitDO` named `global`); coordinates rounded to 1 decimal; `\p{C}` stripped from names, city, companion name and text answers; every API response carries `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`; blob GET is `private, no-store`.

@@ -1,6 +1,6 @@
 import { runDurableObjectAlarm } from "cloudflare:test";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { advance, call, create, dumpStorage, getView, intent, join, openSocket, pair, spaceStub, webp, type Creds } from "./helpers";
+import { advance, patchRoad, call, create, dumpStorage, getView, intent, join, openSocket, pair, spaceStub, webp, type Creds } from "./helpers";
 
 const DAY = 86_400_000;
 
@@ -9,7 +9,7 @@ async function pushSpy() {
   const real = globalThis.fetch;
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : (input as Request).url;
-    if (url.startsWith("https://push.example.test/")) {
+    if (url.startsWith("https://fcm.googleapis.com/")) {
       expect(init?.body ?? null).toBeNull();
       hits.push(url);
       return new Response(null, { status: 201 });
@@ -30,13 +30,13 @@ describe("life of a Space", () => {
   it("pushes at 48 h and 24 h before expiry, content-free, to both Partners", async () => {
     const hits = await pushSpy();
     const { a, b } = await pair({ duration: 7 });
-    await call("POST", "/api/space/push", { creds: a, body: { endpoint: "https://push.example.test/a" } });
-    await call("POST", "/api/space/push", { creds: b, body: { endpoint: "https://push.example.test/b" } });
+    await call("POST", "/api/space/push", { creds: a, body: { endpoint: "https://fcm.googleapis.com/a" } });
+    await call("POST", "/api/space/push", { creds: b, body: { endpoint: "https://fcm.googleapis.com/b" } });
     const { expiresAt } = await getView(a);
 
     await advance(a.spaceId, expiresAt! - 47 * 3600_000 - Date.now());
     expect(await runDurableObjectAlarm(spaceStub(a.spaceId))).toBe(true);
-    await vi.waitFor(() => expect(hits.sort()).toEqual(["https://push.example.test/a", "https://push.example.test/b"]));
+    await vi.waitFor(() => expect(hits.sort()).toEqual(["https://fcm.googleapis.com/a", "https://fcm.googleapis.com/b"]));
 
     await advance(a.spaceId, 23 * 3600_000);
     expect(await runDurableObjectAlarm(spaceStub(a.spaceId))).toBe(true);
@@ -47,6 +47,8 @@ describe("life of a Space", () => {
   it("Expiry makes the Space read-only for seven days; Keepsake data stays readable", async () => {
     const { a, b } = await pair({ duration: 7 });
     const up = await call("POST", "/api/space/blob", { creds: a, raw: webp(80) });
+    await patchRoad(a.spaceId, (r) => (r.partners[0].pending = { type: "tile", tileId: "window-view", kind: "moment" }));
+    expect((await intent(a, { type: "CONTINUE", answer: { kind: "photo", blobId: up.json.blobId } })).status).toBe(200); // referenced blobs are kept
     const v0 = await getView(a);
     await toGrace(a, v0.expiresAt!);
 
@@ -125,7 +127,7 @@ describe("life of a Space", () => {
 
   it("Ending a Space deletes everything for both, tells open sockets, and later requests are 401", async () => {
     const { a, b } = await pair();
-    await call("POST", "/api/space/push", { creds: a, body: { endpoint: "https://push.example.test/a" } });
+    await call("POST", "/api/space/push", { creds: a, body: { endpoint: "https://fcm.googleapis.com/a" } });
     await call("POST", "/api/space/blob", { creds: a, raw: webp(80) });
     await intent(a, { type: "REINVITE" });
     const sock = await openSocket(b);

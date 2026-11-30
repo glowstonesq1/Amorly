@@ -87,6 +87,8 @@ export interface SpaceView {
   story: StoryItem[]; // oldest first
   daily: DailyView;
   pendingInvite: PairingCode | null; // only while status is "waiting" or a re-invite is open, only shown to the inviter
+  /** Set only for the TARGET of an open re-invite; they may cancel it with CANCEL_REINVITE. */
+  pendingRebind: { expiresAt: number } | null;
 }
 
 // ---------- Intents (POST /api/space/intent) ----------
@@ -102,7 +104,8 @@ export type Intent = { id: string } & (
   | { type: "THINKING_OF_YOU" } // rate-limited: 1 per 10 minutes
   | { type: "SET_PROFILE"; name?: string; tz?: string; city?: string | null; lat?: number | null; lon?: number | null }
   | { type: "KEEP_GOING" } // renewal needs both
-  | { type: "REINVITE" } // creates a code that rebinds the OTHER slot and revokes their Device
+  | { type: "REINVITE" } // creates a code that rebinds the OTHER slot; only redeemable after 12h of no activity from that slot
+  | { type: "CANCEL_REINVITE" } // either Partner revokes an open re-invite code
 );
 
 export type IntentResponse = { ok: true; view: SpaceView; roll?: number } | ApiError;
@@ -113,7 +116,10 @@ export type IntentResponse = { ok: true; view: SpaceView; roll?: number } | ApiE
 // POST /api/space/push            body: PushSubscriptionJSON -> { ok: true }
 // DELETE /api/space/push          -> { ok: true }
 // POST /api/space/end             -> 204; Space hard-deleted for both
-// GET  /api/space/ws              WebSocket; auth via `?auth=<spaceId>.<token>` (browsers cannot set headers)
+// POST /api/spaces               CreateSpaceRequest -> CreateSpaceResponse
+// POST /api/pair                 JoinRequest -> JoinResponse
+// POST /api/space/ws-ticket      -> WsTicketResponse (single use, 30 s)
+// GET  /api/space/ws              WebSocket; `?ticket=<spaceId>.<ticket>` (browsers cannot set headers on a WebSocket)
 // GET  /api/vapid                 -> { publicKey }
 
 /** Server -> client WebSocket messages. Client sends nothing but pings ("ping" -> "pong"). */
@@ -134,4 +140,8 @@ export type ApiErrorCode =
 export interface ApiError {
   ok: false;
   error: ApiErrorCode;
+}
+
+export interface WsTicketResponse {
+  ticket: string;
 }

@@ -143,20 +143,20 @@ describe("web push", () => {
     const real = globalThis.fetch;
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.href : (input as Request).url;
-      if (url.startsWith("https://push.example.test/")) {
+      if (url.startsWith("https://fcm.googleapis.com/")) {
         seen.push({ url, init: init ?? {} });
         return new Response(null, { status: 201 });
       }
       return real(input as RequestInfo, init);
     });
-    expect((await subscribe(a, "https://push.example.test/send/abc")).status).toBe(200);
+    expect((await subscribe(a, "https://fcm.googleapis.com/fcm/send/abc")).status).toBe(200);
     expect((await call("POST", "/api/space/push", { creds: a, body: { endpoint: "http://insecure.example.test/x" } })).status).toBe(400);
     expect((await call("POST", "/api/space/push", { creds: a, body: { endpoint: "https://127.0.0.1/x" } })).status).toBe(400);
 
     await intent(b, { type: "ROLL" }); // concerns A
     await vi.waitFor(() => expect(seen.length).toBe(1));
     const { url, init } = seen[0]!;
-    expect(url).toBe("https://push.example.test/send/abc");
+    expect(url).toBe("https://fcm.googleapis.com/fcm/send/abc");
     expect(init.method).toBe("POST");
     expect(init.body ?? null).toBeNull(); // no payload, so no content can leak
     const h = new Headers(init.headers);
@@ -168,7 +168,7 @@ describe("web push", () => {
     const dec = (s: string) => JSON.parse(atob(s.replace(/-/g, "+").replace(/_/g, "/")));
     expect(dec(m![1]!)).toEqual({ typ: "JWT", alg: "ES256" });
     const claims = dec(m![2]!);
-    expect(claims.aud).toBe("https://push.example.test");
+    expect(claims.aud).toBe("https://fcm.googleapis.com");
     expect(claims.sub).toBe(env.VAPID_SUBJECT);
     expect(claims.exp).toBeGreaterThan(Date.now() / 1000);
     expect(claims.exp).toBeLessThanOrEqual(Date.now() / 1000 + 24 * 3600);
@@ -197,13 +197,13 @@ describe("web push", () => {
     const real = globalThis.fetch;
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.href : (input as Request).url;
-      if (url.startsWith("https://push.example.test/")) {
+      if (url.startsWith("https://fcm.googleapis.com/")) {
         calls++;
         return new Response(null, { status: 410 });
       }
       return real(input as RequestInfo, init);
     });
-    await subscribe(a, "https://push.example.test/gone");
+    await subscribe(a, "https://fcm.googleapis.com/gone");
     await intent(b, { type: "ROLL" });
     await vi.waitFor(() => expect(calls).toBe(1));
     await vi.waitFor(async () => {
@@ -214,7 +214,7 @@ describe("web push", () => {
 
   it("DELETE removes the subscription", async () => {
     const { a } = await pair();
-    await subscribe(a, "https://push.example.test/x");
+    await subscribe(a, "https://fcm.googleapis.com/x");
     expect((await call("DELETE", "/api/space/push", { creds: a })).json).toEqual({ ok: true });
     const n = await runInDurableObject(spaceStub(a.spaceId), async (_i, s) => s.storage.sql.exec("SELECT COUNT(*) c FROM push").one().c);
     expect(n).toBe(0);

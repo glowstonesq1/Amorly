@@ -1,6 +1,6 @@
 import type { CreateSpaceRequest, JoinRequest } from "@amorly/protocol";
 import { isValidTimezone } from "@amorly/engine";
-import { isRecord } from "./util";
+import { cleanText, isRecord } from "./util";
 
 const COMPANIONS = ["cat", "dog", "baby", "plant"] as const;
 const TONES = ["sweet", "playful"] as const;
@@ -8,7 +8,7 @@ const DURATIONS = [7, 30, 90, null];
 
 function name(v: unknown): string | null {
   if (typeof v !== "string") return null;
-  const t = v.trim();
+  const t = cleanText(v);
   return t.length >= 1 && t.length <= 24 ? t : null;
 }
 

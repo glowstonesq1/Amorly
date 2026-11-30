@@ -6,6 +6,14 @@ import { fromBase64Url, toBase64Url } from "./util";
 const TTL_SECONDS = 24 * 60 * 60;
 const JWT_LIFETIME_S = 12 * 60 * 60;
 
+const ALLOWED_HOSTS = [
+  "fcm.googleapis.com",
+  "updates.push.services.mozilla.com",
+  "push.services.mozilla.com",
+  "push.apple.com",
+  "notify.windows.com",
+];
+
 export interface StoredSubscription {
   endpoint: string;
 }
@@ -23,7 +31,7 @@ export function parseSubscription(v: unknown): StoredSubscription | null {
   }
   const host = u.hostname;
   if (u.protocol !== "https:" || u.username || u.password) return null;
-  if (!host.includes(".") || /^[\d.]+$/.test(host) || host.startsWith("[") || host === "localhost") return null;
+  if (!ALLOWED_HOSTS.some((h) => host === h || host.endsWith(`.${h}`))) return null;
   return { endpoint: u.toString() };
 }
 

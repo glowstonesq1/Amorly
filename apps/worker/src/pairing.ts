@@ -56,6 +56,13 @@ export class PairingCodeDO extends DurableObject<AppEnv> {
     return rec.expiresAt > Date.now() ? rec : null;
   }
 
+  /** Put a record back after a failed bind so the code stays usable until its original expiry. */
+  async restore(rec: PairingRecord): Promise<void> {
+    if (rec.expiresAt <= Date.now() || (await this.ctx.storage.get("rec"))) return;
+    await this.ctx.storage.put("rec", rec);
+    await this.ctx.storage.setAlarm(rec.expiresAt);
+  }
+
   async revoke(): Promise<void> {
     await this.ctx.storage.deleteAll();
   }

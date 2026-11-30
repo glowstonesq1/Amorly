@@ -143,6 +143,7 @@ function viewFor(s: Space, me: PartnerIndex): SpaceView {
       theyAnswered: Boolean(answers[other]),
     },
     pendingInvite: s.invite && s.invite.inviter === me && now() < s.invite.expiresAt ? { code: s.invite.code, expiresAt: s.invite.expiresAt } : null,
+    pendingRebind: null,
   };
 }
 

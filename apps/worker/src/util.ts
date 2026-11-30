@@ -52,6 +52,11 @@ export function safeEqual(a: string, b: string): boolean {
   return d === 0;
 }
 
+/** Remove control, format and other \p{C} characters, then trim. */
+export function cleanText(s: string): string {
+  return s.replace(/\p{C}/gu, "").trim();
+}
+
 export function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }

@@ -2,7 +2,8 @@ import type { ApiError, ApiErrorCode, CreateSpaceResponse, JoinResponse } from "
 import type { PartnerIndex } from "@amorly/engine";
 import type { AppEnv } from "./env";
 import { hashCode, normaliseCode, pairingStub } from "./pairing";
-import { checkLimit } from "./ratelimit";
+import { checkGlobalPair, checkLimit } from "./ratelimit";
+import type { WsTicketResponse } from "./wire";
 import { parseCreate, parseJoin } from "./validate";
 
 export { PairingCodeDO } from "./pairing";
@@ -80,14 +81,19 @@ function parseCredentials(spaceId: string | undefined, token: string | undefined
 /** Resolves the caller's Partner slot, or null. A missing Space and a wrong token are indistinguishable. */
 async function authenticate(request: Request, env: AppEnv, fromQuery = false) {
   let raw: string | null;
-  if (fromQuery) raw = new URL(request.url).searchParams.get("auth");
-  else raw = /^Bearer (\S+)$/.exec(request.headers.get("authorization") ?? "")?.[1] ?? null;
+  let ticket = false;
+  if (fromQuery) {
+    const q = new URL(request.url).searchParams;
+    ticket = q.has("ticket");
+    // `?auth=` (device token in the URL) is deprecated; prefer `?ticket=` from POST /api/space/ws-ticket.
+    raw = ticket ? q.get("ticket") : q.get("auth");
+  } else raw = /^Bearer (\S+)$/.exec(request.headers.get("authorization") ?? "")?.[1] ?? null;
   const [spaceId, token, extra] = (raw ?? "").split(".");
   const creds = extra === undefined ? parseCredentials(spaceId, token) : null;
   if (!creds) return null;
   try {
     const stub = env.SPACE.get(env.SPACE.idFromString(creds.spaceId));
-    const slot = await stub.auth(creds.token);
+    const slot = ticket ? await stub.redeemTicket(creds.token) : await stub.auth(creds.token);
     return slot === null ? null : { stub, slot: slot as PartnerIndex };
   } catch {
     return null;
@@ -125,19 +131,25 @@ async function route(request: Request, env: AppEnv): Promise<Response> {
   if (path === "/api/pair" && method === "POST") {
     const rl = await checkLimit(env, request, "pair");
     if (!rl.ok) return json({ ok: false, error: "rate_limited" }, 429, { "retry-after": String(rl.retryAfterSec) });
+    const global = await checkGlobalPair(env);
+    if (!global.ok) return json({ ok: false, error: "rate_limited" }, 429, { "retry-after": String(global.retryAfterSec) });
     const req = parseJoin(await readJson(request));
     if (!req) return error("bad_request");
     const code = normaliseCode(req.code);
     if (!code) return error("code_invalid");
     const rec = await pairingStub(env, await hashCode(code)).redeem();
     if (!rec) return error("code_invalid");
-    let bound;
+    let bound: Awaited<ReturnType<ReturnType<typeof env.SPACE.get>["bind"]>> = { ok: false };
     try {
       bound = await env.SPACE.get(env.SPACE.idFromString(rec.spaceId)).bind(rec.slot, rec.kind, req.displayName, req.tz, req.adult);
     } catch {
+      /* treated as a failed bind */
+    }
+    if (!bound.ok) {
+      // A failed bind must not burn the code (e.g. the other Device was seen recently): put it back.
+      await pairingStub(env, await hashCode(code)).restore(rec).catch(() => {});
       return error("code_invalid");
     }
-    if (!bound.ok) return error("code_invalid");
     const body: JoinResponse = { spaceId: rec.spaceId, token: bound.token, partner: bound.partner };
     return json(body, 201);
   }
@@ -160,6 +172,13 @@ async function route(request: Request, env: AppEnv): Promise<Response> {
       return view ? json(view) : unauthorized();
     }
 
+    if (path === "/api/space/ws-ticket" && method === "POST") {
+      const ticket = await stub.wsTicket(slot);
+      if (!ticket) return unauthorized();
+      const body: WsTicketResponse = { ticket };
+      return json(body);
+    }
+
     if (path === "/api/space/intent" && method === "POST") {
       const body = await readJson(request);
       if (body === undefined) return error("bad_request");
@@ -180,7 +199,7 @@ async function route(request: Request, env: AppEnv): Promise<Response> {
       const bytes = await stub.getBlob(blob[1]!);
       if (!bytes) return error("bad_request", 404);
       return new Response(bytes, {
-        headers: { "content-type": "image/webp", "cache-control": "private, max-age=86400", "x-content-type-options": "nosniff" },
+        headers: { "content-type": "image/webp", "cache-control": "private, no-store", "x-content-type-options": "nosniff" },
       });
     }
 
@@ -206,10 +225,16 @@ export default {
   async fetch(request: Request, env: AppEnv): Promise<Response> {
     const { pathname } = new URL(request.url);
     if (!pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
+    let res: Response;
     try {
-      return await route(request, env);
+      res = await route(request, env);
     } catch {
-      return json({ ok: false, error: "bad_request" }, 500);
+      res = json({ ok: false, error: "bad_request" }, 500);
     }
+    if (res.status === 101) return res; // WebSocket upgrade: headers are not ours to change
+    const out = new Response(res.body, res);
+    out.headers.set("x-content-type-options", "nosniff");
+    out.headers.set("referrer-policy", "no-referrer");
+    return out;
   },
 } satisfies ExportedHandler<AppEnv>;

@@ -2,7 +2,7 @@ import { runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { CODE_ALPHABET } from "../src/pairing";
-import { call, codeStub, create, createBody, dumpStorage, freshIp, getView, intent, join, pair, spaceStub } from "./helpers";
+import { advance, call, codeStub, create, createBody, dumpStorage, freshIp, getView, intent, join, openSocket, pair, spaceStub } from "./helpers";
 import { sha256Hex } from "../src/util";
 
 describe("pairing", () => {
@@ -177,33 +177,83 @@ describe("access control", () => {
     }
   });
 
-  it("re-invite revokes the old token and closes its sockets", async () => {
+  it("re-invite revokes the old token once the other Device has been idle for 12 hours", async () => {
     const { a, b, spaceId } = await pair();
+    await advance(spaceId, 13 * 3600_000); // B has not been seen since pairing
     expect((await intent(a, { type: "REINVITE" })).json.view.pendingInvite).toBeTruthy();
     const va = await getView(a);
-    const vb = await getView(b);
+    const vb = await getView(b); // note: this request marks B as seen again; the code was already open
     expect(va.pendingInvite?.code).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
-    expect(vb.pendingInvite).toBeNull(); // only the inviter sees it
-    // old token still works until the code is used
-    expect((await call("GET", "/api/space", { creds: b })).status).toBe(200);
+    expect(vb.pendingInvite).toBeNull(); // only the inviter sees the code
+    expect(vb.pendingRebind).not.toBeNull(); // the target is told
+    expect(va.pendingRebind).toBeNull();
+    // B just made a request, so B is "seen" and the code is refused, but stays open.
+    expect((await join(va.pendingInvite!.code)).json).toEqual({ ok: false, error: "code_invalid" });
+    expect((await getView(a)).pendingInvite?.code).toBe(va.pendingInvite!.code);
+    expect((await getView(a)).partners[1].name).toBe("Ben");
+  });
 
-    const { openSocket } = await import("./helpers");
-    const sock = await openSocket(b);
-    const j = await join(va.pendingInvite!.code, { displayName: "Ben2", tz: "Europe/London" });
+  it("a rebind code works when the target has been silent, replaces the token, and old tokens die", async () => {
+    const { a, b, spaceId } = await pair();
+    await advance(spaceId, 13 * 3600_000);
+    const code = (await intent(a, { type: "REINVITE" })).json.view.pendingInvite.code;
+    const j = await join(code, { displayName: "Ben2", tz: "Europe/London" });
     expect(j.status).toBe(201);
     expect(j.json.partner).toBe(1);
     expect(j.json.token).not.toBe(b.token);
-    expect(await sock.closed).toBe(4001);
     expect((await call("GET", "/api/space", { creds: b })).status).toBe(401);
     const nb = { spaceId, token: j.json.token, partner: 1 as const };
     const after = await getView(nb);
     expect(after.partners[1].name).toBe("Ben2");
     expect(after.road.partners[1].tz).toBe("Europe/London");
     expect((await getView(a)).pendingInvite).toBeNull();
-    // old and new hash: the old hash is gone from storage
-    const dump = await dumpStorage(spaceId);
-    expect(dump.text).not.toContain(await sha256Hex(b.token));
-    // that code cannot be used twice
-    expect((await join(va.pendingInvite!.code)).json.error).toBe("code_invalid");
+    expect((await dumpStorage(spaceId)).text).not.toContain(await sha256Hex(b.token));
+    expect((await join(code)).json.error).toBe("code_invalid");
+  });
+
+  it("a refused redemption does not burn the code", async () => {
+    const { a, b, spaceId } = await pair();
+    await advance(spaceId, 13 * 3600_000);
+    const sock = await openSocket(b); // B is connected and therefore "seen"
+    const code = (await intent(a, { type: "REINVITE" })).json.view.pendingInvite.code;
+    expect((await join(code)).json.error).toBe("code_invalid");
+    expect((await join(code)).json.error).toBe("code_invalid");
+    expect((await getView(a)).pendingInvite?.code).toBe(code); // still open
+    sock.ws!.close(1000, "bye");
+    // make B idle again (a real Device would simply stay away for 12 hours)
+    await runInDurableObject(spaceStub(spaceId) as unknown as DurableObjectStub, async (inst: unknown) => {
+      (inst as { setKv(k: string, v: unknown): void }).setKv("seen", [Date.now(), 0]);
+    });
+    let status = 0;
+    for (let i = 0; i < 40 && status !== 201; i++) {
+      await new Promise((r) => setTimeout(r, 25));
+      status = (await join(code)).status; // the very same code now works
+    }
+    expect(status).toBe(201);
+  });
+
+  it("the target can cancel an open re-invite, and so can the inviter", async () => {
+    for (const canceller of ["target", "inviter"] as const) {
+      const { a, b, spaceId } = await pair();
+      await advance(spaceId, 13 * 3600_000);
+      const code = (await intent(a, { type: "REINVITE" })).json.view.pendingInvite.code;
+      const who = canceller === "target" ? b : a;
+      const r = await intent(who, { type: "CANCEL_REINVITE" });
+      expect(r.status).toBe(200);
+      expect(r.json.view.pendingRebind).toBeNull();
+      expect(r.json.view.pendingInvite).toBeNull();
+      expect((await getView(a)).pendingInvite).toBeNull();
+      expect((await join(code)).json.error).toBe("code_invalid");
+      expect((await intent(who, { type: "CANCEL_REINVITE" })).status).toBe(200); // nothing open: no-op
+      expect(spaceId).toBeTruthy();
+    }
+  });
+
+  it("rebind only works while the Space is active", async () => {
+    const { a, spaceId } = await pair({ duration: 7 });
+    await advance(spaceId, 8 * 86_400_000); // Grace Period
+    expect((await getView(a)).status).toBe("grace");
+    expect((await spaceStub(spaceId).bind(1, "rebind", "X", "UTC", true)).ok).toBe(false);
+    expect((await intent(a, { type: "REINVITE" })).json.error).toBe("read_only");
   });
 });

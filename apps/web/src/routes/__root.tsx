@@ -4,7 +4,7 @@ import { LazyMotion } from "motion/react";
 import { t } from "@/i18n";
 import { boot, unlock, useApp } from "@/state/store";
 import { loadManifestChoice } from "@/lib/install";
-import { ClosedScreen, ExpiryBanner, LockScreen, Nav, OfflineNote, Toasts } from "@/components/Shell";
+import { ClosedScreen, ExpiryBanner, RebindBanner, LockScreen, Nav, OfflineNote, Toasts } from "@/components/Shell";
 import { Onboarding } from "@/components/Onboarding";
 
 const DevBar = import.meta.env.VITE_MOCK === "1" ? lazy(() => import("@/components/DevBar")) : null;
@@ -45,6 +45,7 @@ function Root() {
           <Nav />
           <div id="main" className="shell-main">
             {view && <ExpiryBanner view={view} />}
+            {view && <RebindBanner view={view} />}
             <Outlet />
           </div>
         </div>

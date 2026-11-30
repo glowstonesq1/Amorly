@@ -101,6 +101,32 @@ export function ExpiryBanner({ view }: { view: SpaceView }) {
   );
 }
 
+/** Shown to the Partner whose place an open re-invite would take over, so a takeover is never silent. */
+export function RebindBanner({ view }: { view: SpaceView }) {
+  const [busy, setBusy] = useState(false);
+  if (!view.pendingRebind) return null;
+  return (
+    <section className="banner" aria-label={t("rebind.label")}>
+      <p>{t("rebind.body", { name: nameOf(view, other(view.me), t("who.partner")) })}</p>
+      <div className="row-wrap">
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            const r = await send({ type: "CANCEL_REINVITE" });
+            setBusy(false);
+            toast(r.ok ? t("rebind.cancelled") : t("error.generic"));
+          }}
+        >
+          {t("rebind.cancel")}
+        </button>
+      </div>
+    </section>
+  );
+}
+
 export function ClosedScreen() {
   return (
     <main className="onboarding center-screen">

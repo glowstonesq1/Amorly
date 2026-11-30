@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { SELF, runInDurableObject } from "cloudflare:test";
 import type { CreateSpaceResponse, Intent, SpaceView } from "@amorly/protocol";
 import { hashCode, normaliseCode } from "../src/pairing";
+import type { SpaceViewX } from "../src/wire";
 
 export const ORIGIN = "https://amorly.test";
 let ipCounter = 0;
@@ -83,7 +84,7 @@ export async function intent(c: Creds, i: Omit<Intent, "id"> & Json) {
   return call("POST", "/api/space/intent", { creds: c, body: { id: iid(), ...i } });
 }
 
-export async function getView(c: Creds): Promise<SpaceView> {
+export async function getView(c: Creds): Promise<SpaceViewX> {
   const r = await call("GET", "/api/space", { creds: c });
   if (r.status !== 200) throw new Error(`view failed ${r.status}`);
   return r.json;
