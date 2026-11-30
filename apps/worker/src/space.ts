@@ -2,7 +2,12 @@ import { DurableObject } from "cloudflare:workers";
 import {
   apply,
   canRoll,
+  checkWeekEdit,
   createRoad,
+  MAX_BLOCKS,
+  prune,
+  replaceRange,
+  type AvailBlock,
   dayKey,
   isValidTimezone,
   type Action,
@@ -23,10 +28,12 @@ import type {
   Intent,
   IntentResponse,
   PartnerView,
+  Reaction,
   ServerMessage,
   SpaceStatus,
   SpaceView,
   StoryItem,
+  Visit,
 } from "@amorly/protocol";
 import type { AppEnv } from "./env";
 import { content, pack, packRef } from "./pack";
@@ -98,6 +105,8 @@ interface PartnerRow {
 type Handled = { ok: false; error: ApiErrorCode } | { ok: true; roll?: number; notify?: boolean; broadcast?: boolean };
 type Result<T> = ({ ok: true } & T) | ApiError;
 const fail = (error: ApiErrorCode): ApiError => ({ ok: false, error });
+const REACTIONS: readonly Reaction[] = ["heart", "laugh", "hug", "tellme"];
+const VISIT_MAX_AHEAD = 2 * 366 * DAY;
 
 function isWebp(b: Uint8Array): boolean {
   if (b.length < 12) return false;
@@ -379,7 +388,14 @@ export class SpaceDO extends DurableObject<AppEnv> {
       mine: myD ? this.blobJson(myD.json as string) : null,
       theirs: myD && theirD ? this.blobJson(theirD.json as string) : null,
       theyAnswered: !!theirD,
+      myReaction: null,
+      theirReaction: null,
     };
+    if (myD && theirD) {
+      const r = this.getKv<Partial<Record<Slot, Reaction>>>(`react:${day}`) ?? {};
+      daily.myReaction = r[slot] ?? null;
+      daily.theirReaction = r[other(slot)] ?? null;
+    }
 
     const inv = m.invite && m.invite.inviter === slot && m.invite.expiresAt > now ? m.invite : null;
     return {
@@ -405,7 +421,13 @@ export class SpaceDO extends DurableObject<AppEnv> {
         m.invite && m.invite.rebind && m.invite.inviter !== slot && m.invite.expiresAt > now
           ? { expiresAt: m.invite.expiresAt }
           : null,
+      week: [this.week(0, now), this.week(1, now)],
+      visit: this.getKv<Visit>("visit"),
     };
+  }
+
+  private week(slot: Slot, now: number): AvailBlock[] {
+    return prune(this.getKv<AvailBlock[]>(`week:${slot}`) ?? [], now);
   }
 
   // ---------- intents ----------
@@ -426,6 +448,9 @@ export class SpaceDO extends DurableObject<AppEnv> {
       case "NAME_COMPANION":
       case "SET_PROFILE":
       case "CHOOSE":
+      case "SET_WEEK":
+      case "SET_VISIT":
+      case "REACT":
         return raw as unknown as IntentX; // field-level checks happen in the handlers
       default:
         return null;
@@ -614,6 +639,37 @@ export class SpaceDO extends DurableObject<AppEnv> {
 
       case "SET_PROFILE":
         return this.setProfile(slot, intent, m);
+
+      case "SET_WEEK": {
+        const edit = checkWeekEdit(intent, now);
+        if (!edit) return fail("bad_request");
+        const next = replaceRange(this.week(slot, now), edit.from, edit.to, edit.blocks);
+        if (next.length > MAX_BLOCKS) return fail("bad_request");
+        this.setKv(`week:${slot}`, next);
+        return { ok: true, notify: false };
+      }
+
+      case "SET_VISIT": {
+        const at = intent.at;
+        if (at === null) {
+          this.sql("DELETE FROM kv WHERE k=?", "visit");
+          return { ok: true, notify: false };
+        }
+        if (typeof at !== "number" || !Number.isFinite(at) || at < now - DAY || at > now + VISIT_MAX_AHEAD) return fail("bad_request");
+        this.setKv("visit", { at: Math.round(at), setBy: slot } satisfies Visit);
+        return { ok: true };
+      }
+
+      case "REACT": {
+        if (!REACTIONS.includes(intent.reaction)) return fail("bad_request");
+        const { day } = this.spaceDay(m, this.partners(), now);
+        const n = this.sql("SELECT COUNT(*) AS n FROM daily WHERE day=?", day).one().n as number;
+        if (n < 2) return fail("bad_request"); // reactions only once both answers are revealed
+        const r = this.getKv<Partial<Record<Slot, Reaction>>>(`react:${day}`) ?? {};
+        r[slot] = intent.reaction;
+        this.setKv(`react:${day}`, r);
+        return { ok: true, notify: false };
+      }
 
       case "KEEP_GOING": {
         if (m.duration === null || m.expiresAt === null) return fail("bad_request");

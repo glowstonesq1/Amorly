@@ -1,6 +1,7 @@
 // The wire contract between the PWA and the Worker. Both sides import these types;
 // nothing here runs. Change this file first, then both sides.
-import type { CompanionKind, PartnerIndex, RoadError, RoadState, StoryEntry, Tone } from "@amorly/engine";
+import type { AvailBlock, CompanionKind, PartnerIndex, RoadError, RoadState, StoryEntry, Tone } from "@amorly/engine";
+export type { AvailBlock, Availability } from "@amorly/engine";
 
 export type Duration = 7 | 30 | 90 | null; // days; null = open-ended
 
@@ -66,6 +67,18 @@ export interface DailyView {
   /** null until I have answered, even if they have. */
   theirs: ContentBlob | null;
   theyAnswered: boolean;
+  /** Reactions to the other Partner's answer; only possible once both have answered. */
+  myReaction: Reaction | null;
+  theirReaction: Reaction | null;
+}
+
+/** A one-tap response to a revealed answer. A nudge to talk, not a chat. */
+export type Reaction = "heart" | "laugh" | "hug" | "tellme";
+
+/** The next time the two of them are together in person. Either Partner may set or clear it. */
+export interface Visit {
+  at: number; // epoch ms, the start of that day for whoever set it
+  setBy: PartnerIndex;
 }
 
 export interface SpaceView {
@@ -89,6 +102,9 @@ export interface SpaceView {
   pendingInvite: PairingCode | null; // only while status is "waiting" or a re-invite is open, only shown to the inviter
   /** Set only for the TARGET of an open re-invite; they may cancel it with CANCEL_REINVITE. */
   pendingRebind: { expiresAt: number } | null;
+  /** Our Week: each Partner's self-marked availability, absolute instants, roughly yesterday to two weeks out. */
+  week: [AvailBlock[], AvailBlock[]];
+  visit: Visit | null;
 }
 
 // ---------- Intents (POST /api/space/intent) ----------
@@ -106,6 +122,9 @@ export type Intent = { id: string } & (
   | { type: "KEEP_GOING" } // renewal needs both
   | { type: "REINVITE" } // creates a code that rebinds the OTHER slot; only redeemable after 12h of no activity from that slot
   | { type: "CANCEL_REINVITE" } // either Partner revokes an open re-invite code
+  | { type: "SET_WEEK"; from: number; to: number; blocks: AvailBlock[] } // replace my blocks in [from, to); 30-minute aligned, at most 3 days wide
+  | { type: "SET_VISIT"; at: number | null }
+  | { type: "REACT"; reaction: Reaction } // to today's revealed Daily Moment answer; tapping again replaces it
 );
 
 export type IntentResponse = { ok: true; view: SpaceView; roll?: number } | ApiError;

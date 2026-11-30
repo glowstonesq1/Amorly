@@ -9,7 +9,7 @@ import { hoursUntil } from "@/lib/time";
 import { nameOf, other } from "@/lib/view";
 import { localDate } from "@/lib/time";
 import { useNow } from "@/lib/hooks";
-import { BookGlyph, GearGlyph, RoadGlyph } from "./Icons";
+import { BookGlyph, CalendarGlyph, GearGlyph, RoadGlyph } from "./Icons";
 
 export function Nav() {
   return (
@@ -17,6 +17,10 @@ export function Nav() {
       <Link to="/" className="nav-link" activeOptions={{ exact: true }}>
         <RoadGlyph width={22} height={22} />
         <span>{t("nav.road")}</span>
+      </Link>
+      <Link to="/week" className="nav-link">
+        <CalendarGlyph width={22} height={22} />
+        <span>{t("nav.week")}</span>
       </Link>
       <Link to="/story" className="nav-link">
         <BookGlyph width={22} height={22} />

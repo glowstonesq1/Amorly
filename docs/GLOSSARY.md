@@ -89,3 +89,11 @@ _Avoid_: archive, trash.
 **Ending a Space**
 Either Partner closing the Space for both of them, at once and without a reason. Not the same as an Ending (which closes a Season).
 _Avoid_: leaving, breaking up, deleting account.
+
+## Together
+
+- **Our Week**: each Partner's self-marked availability for the coming days, shown side by side in the viewer's own time.
+- **Availability**: Free (free for you), Maybe (has plans, might be busy) or Busy (away). Coarse on purpose; never inferred.
+- **Overlap**: time when both Partners are Free. Shown as "Best time to talk".
+- **Visit**: the one shared date when the Partners are next together in person; drives the "Next together" countdown.
+- **Reaction**: a one-tap response to the other Partner's revealed Daily Moment answer.

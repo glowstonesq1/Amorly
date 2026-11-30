@@ -1,12 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import { m } from "motion/react";
-import type { ContentBlob, SpaceView } from "@amorly/protocol";
+import type { ContentBlob, Reaction, SpaceView } from "@amorly/protocol";
+import { send as sendIntent } from "@/state/store";
 import { promptById, render } from "@/content";
 import { ctxFor, nameOf, other } from "@/lib/view";
 import { t } from "@/i18n";
 import { AnswerInput, type AnswerKind } from "./AnswerInput";
 import { BlobView } from "./BlobView";
 import { buzz } from "@/lib/motion";
+
+const REACTIONS: { r: Reaction; emoji: string; key: "react.heart" | "react.laugh" | "react.hug" | "react.tellme" }[] = [
+  { r: "heart", emoji: "\u2764\ufe0f", key: "react.heart" },
+  { r: "laugh", emoji: "\ud83d\ude02", key: "react.laugh" },
+  { r: "hug", emoji: "\ud83e\udd17", key: "react.hug" },
+  { r: "tellme", emoji: "\ud83d\udcac", key: "react.tellme" },
+];
 
 const KIND: Record<string, AnswerKind> = { line: "line", "this-or-that": "choice", photo: "photo", song: "song", doodle: "doodle" };
 
@@ -78,6 +86,7 @@ export function DailyCard({ view, readOnly, reduced, onSend }: DailyCardProps) {
           <figure className="answer" data-who={view.me}>
             <figcaption>{myName}</figcaption>
             <BlobView blob={mine} choices={prompt.choices} who={myName} />
+            {view.daily.theirReaction && <TheirReaction r={view.daily.theirReaction} name={theirName} />}
           </figure>
           <figure className="answer" data-who={other(view.me)} data-locked={!theirs || undefined}>
             <figcaption>{theirName}</figcaption>
@@ -99,6 +108,7 @@ export function DailyCard({ view, readOnly, reduced, onSend }: DailyCardProps) {
               <p className="muted">{t("daily.waitingThem", { name: theirName })}</p>
             )}
           </figure>
+          {theirs && !readOnly && <Reactions mine={view.daily.myReaction} name={theirName} />}
         </div>
       )}
 
@@ -114,5 +124,39 @@ export function DailyCard({ view, readOnly, reduced, onSend }: DailyCardProps) {
         </div>
       )}
     </section>
+  );
+}
+
+function TheirReaction({ r, name }: { r: Reaction; name: string }) {
+  const def = REACTIONS.find((x) => x.r === r)!;
+  return (
+    <p className="their-reaction small" data-r={r}>
+      <span aria-hidden="true">{def.emoji}</span> {r === "tellme" ? t("react.tellmeTheirs", { name }) : t("react.theirs", { name, reaction: t(def.key) })}
+    </p>
+  );
+}
+
+function Reactions({ mine, name }: { mine: Reaction | null; name: string }) {
+  const [picked, setPicked] = useState<Reaction | null>(mine);
+  useEffect(() => setPicked(mine), [mine]);
+  return (
+    <div className="reactions" role="group" aria-label={t("react.label", { name })}>
+      {REACTIONS.map((x) => (
+        <button
+          key={x.r}
+          type="button"
+          className="react"
+          aria-pressed={picked === x.r}
+          onClick={() => {
+            setPicked(x.r);
+            buzz(8);
+            void sendIntent({ type: "REACT", reaction: x.r });
+          }}
+        >
+          <span aria-hidden="true">{x.emoji}</span>
+          <span>{t(x.key)}</span>
+        </button>
+      ))}
+    </div>
   );
 }

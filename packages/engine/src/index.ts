@@ -14,3 +14,18 @@ export {
   pickEnding,
   type NewRoad,
 } from "./road";
+export {
+  MAX_BLOCKS,
+  SLOT_MS,
+  WEEK_AHEAD_MS,
+  WEEK_PAST_MS,
+  checkWeekEdit,
+  isAvailability,
+  kindAt,
+  normalize,
+  overlap,
+  prune,
+  replaceRange,
+  type AvailBlock,
+  type Availability,
+} from "./week";
