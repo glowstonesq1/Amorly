@@ -34,6 +34,7 @@ function rand(seed: number, n: number): number {
 }
 
 export interface NewRoad {
+  pack: string;
   seed: number;
   relationship: Relationship;
   tone: Tone;
@@ -46,11 +47,12 @@ export function createRoad(opts: NewRoad): RoadState {
   const length = opts.length ?? DEFAULT_LENGTH;
   if (length < 8) throw new Error("Road too short");
   for (const tz of opts.timezones) if (!isValidTimezone(tz)) throw new Error(`Bad timezone ${tz}`);
+  const seed = opts.seed | 0; // normalise once: layout and draws must agree after a JSON round trip
   const last = length - 1;
   const milestones = new Set([0, last, ...[0.25, 0.5, 0.75].map((q) => Math.round(last * q))]);
   const layout: TileKind[] = Array.from({ length }, (_, i) => {
     if (milestones.has(i)) return "milestone";
-    const r = rand(opts.seed, -1 - i);
+    const r = rand(seed, -1 - i);
     if (i >= 8 && r < 0.1) return "companion";
     if (r < 0.28) return "moment";
     return "choice";
@@ -58,13 +60,14 @@ export function createRoad(opts: NewRoad): RoadState {
   const partner = (tz: string): PartnerState => ({
     pos: 0,
     tz,
-    lastRollDay: null,
+    lastRollAt: null,
     pending: null,
     finished: false,
   });
   return {
     version: 1,
-    seed: opts.seed | 0,
+    pack: opts.pack,
+    seed,
     draws: 0,
     relationship: opts.relationship,
     tone: opts.tone,
@@ -99,7 +102,9 @@ export function canRoll(state: RoadState, partner: PartnerIndex, now: number): R
   if (state.ending) return "season_over";
   if (p.finished) return "finished";
   if (p.pending) return "pending_unresolved";
-  if (p.lastRollDay === dayKey(now, p.tz)) return "already_rolled_today";
+  if (p.lastRollAt !== null && (now < p.lastRollAt || dayKey(now, p.tz) <= dayKey(p.lastRollAt, p.tz))) {
+    return "already_rolled_today";
+  }
   return null;
 }
 
@@ -118,6 +123,8 @@ export function apply(state: RoadState, action: Action, content: RoadContent): A
   const write = (e: NewStoryEntry) => {
     entries.push({ ...e, seq: s.storyCount++ } as StoryEntry);
   };
+  if (action.partner !== 0 && action.partner !== 1) return err("bad_partner");
+  if ("now" in action && !Number.isFinite(action.now)) return err("bad_time");
   const me = s.partners[action.partner];
 
   switch (action.type) {
@@ -133,26 +140,28 @@ export function apply(state: RoadState, action: Action, content: RoadContent): A
       if (!Number.isInteger(action.value) || action.value < 1 || action.value > 6) return err("bad_value");
       const last = lastPosition(s);
       me.pos = Math.min(me.pos + action.value, last);
-      me.lastRollDay = dayKey(action.now, me.tz);
+      me.lastRollAt = action.now;
       const other = s.partners[action.partner === 0 ? 1 : 0];
 
       if (me.pos === last) {
         me.finished = true;
         write({ kind: "finish", partner: action.partner, at: action.now, bondDelta: 0 });
-        if (other.finished) end(s, content, action.now, write);
+        if (other.finished && !end(s, content, action.now, write)) return err("bad_content");
       } else if (other.pos === me.pos) {
+        // A meeting outranks whatever Tile is here, milestones included.
         if (!s.companion) {
           s.companion = { stage: 0, nameRef: null };
           if (!s.flags.includes(COMPANION_ARRIVED_FLAG)) s.flags.push(COMPANION_ARRIVED_FLAG);
         } else {
-          s.companion.stage = Math.min(s.companion.stage + 1, content.companionStages);
+          // Stage 0 is only ever the arrival; later meetings are stage 1+ even with thin content.
+          s.companion.stage = Math.max(1, Math.min(s.companion.stage + 1, content.companionStages));
         }
         me.pending = { type: "companion", stage: s.companion.stage };
       } else {
         const tile = draw(s, content, s.layout[me.pos]!);
         if (tile) {
           me.pending = { type: "tile", tileId: tile.id, kind: tile.kind };
-          s.used.push(tile.id);
+          if (!s.used.includes(tile.id)) s.used.push(tile.id);
         } else {
           write({ kind: "rest", pos: me.pos, partner: action.partner, at: action.now, bondDelta: 0 });
         }
@@ -165,7 +174,8 @@ export function apply(state: RoadState, action: Action, content: RoadContent): A
       if (!pending) return err("no_pending");
       if (pending.type !== "tile" || pending.kind !== "choice") return err("wrong_action_for_pending");
       const tile = content.tiles.find((t) => t.id === pending.tileId);
-      const option = tile?.options?.[action.option];
+      if (!tile?.options) return err("bad_content");
+      const option = tile.options[action.option];
       if (!Number.isInteger(action.option) || !option) return err("bad_option");
       const delta = moveBond(s, option.effects.bond);
       for (const f of option.effects.clearFlags ?? []) s.flags = s.flags.filter((x) => x !== f);
@@ -178,11 +188,12 @@ export function apply(state: RoadState, action: Action, content: RoadContent): A
     case "CONTINUE": {
       const pending = me.pending;
       if (!pending) return err("no_pending");
-      if (pending.type === "tile" && pending.kind !== "choice") {
+      const vanished = pending.type === "tile" && !content.tiles.some((t) => t.id === pending.tileId);
+      if (pending.type === "tile" && (pending.kind !== "choice" || vanished)) {
         write({ kind: "tile", tileId: pending.tileId, option: null, partner: action.partner, at: action.now, bondDelta: 0 });
       } else if (pending.type === "companion" && pending.stage > 0) {
         const delta = moveBond(s, MEETING_BOND);
-        write({ kind: "companion", stage: pending.stage, partner: action.partner, at: action.now, bondDelta: delta });
+        write({ kind: "companion", stage: pending.stage, partner: null, at: action.now, bondDelta: delta });
       } else {
         return err("wrong_action_for_pending");
       }
@@ -191,14 +202,13 @@ export function apply(state: RoadState, action: Action, content: RoadContent): A
     }
 
     case "NAME_COMPANION": {
-      const pending = me.pending;
-      if (!pending) return err("no_pending");
-      if (pending.type !== "companion" || pending.stage !== 0) return err("wrong_action_for_pending");
+      // Either Partner may name the Companion while it is unnamed; the first name wins.
+      if (!s.companion || s.companion.nameRef !== null) return err("wrong_action_for_pending");
       if (!action.nameRef) return err("bad_value");
-      s.companion!.nameRef = action.nameRef;
-      me.pending = null;
+      s.companion.nameRef = action.nameRef;
+      for (const p of s.partners) if (p.pending?.type === "companion" && p.pending.stage === 0) p.pending = null;
       const delta = moveBond(s, MEETING_BOND);
-      write({ kind: "companion", stage: 0, partner: action.partner, at: action.now, bondDelta: delta });
+      write({ kind: "companion", stage: 0, partner: null, at: action.now, bondDelta: delta });
       break;
     }
   }
@@ -242,7 +252,7 @@ function draw(s: RoadState, content: RoadContent, kind: TileKind): RoadTile | nu
 }
 
 /** The first Ending (pack order) whose conditions hold; the last matching-relationship Ending otherwise. */
-export function pickEnding(s: Pick<RoadState, "flags" | "bond" | "relationship">, content: RoadContent): string {
+export function pickEnding(s: Pick<RoadState, "flags" | "bond" | "relationship">, content: RoadContent): string | null {
   const mine = content.endings.filter((e) => e.relationship === s.relationship);
   const hit = mine.find(
     (e) =>
@@ -250,9 +260,7 @@ export function pickEnding(s: Pick<RoadState, "flags" | "bond" | "relationship">
       (e.bond?.min === undefined || s.bond >= e.bond.min) &&
       (e.bond?.max === undefined || s.bond <= e.bond.max),
   );
-  const chosen = hit ?? mine[mine.length - 1];
-  if (!chosen) throw new Error(`Content has no Ending for ${s.relationship}`);
-  return chosen.id;
+  return (hit ?? mine[mine.length - 1])?.id ?? null;
 }
 
 function end(
@@ -260,7 +268,10 @@ function end(
   content: RoadContent,
   now: number,
   write: (e: NewStoryEntry) => void,
-) {
-  s.ending = pickEnding(s, content);
-  write({ kind: "ending", endingId: s.ending, partner: null, at: now, bondDelta: 0 });
+): boolean {
+  const ending = pickEnding(s, content);
+  if (!ending) return false;
+  s.ending = ending;
+  write({ kind: "ending", endingId: ending, partner: null, at: now, bondDelta: 0 });
+  return true;
 }

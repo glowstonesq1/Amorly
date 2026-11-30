@@ -50,13 +50,16 @@ export type Pending =
 export interface PartnerState {
   pos: number;
   tz: string;
-  lastRollDay: string | null;
+  /** Instant of the last Roll. Compared as Days in the Partner's current timezone, so changing timezone cannot grant extra Rolls. */
+  lastRollAt: number | null;
   pending: Pending | null;
   finished: boolean;
 }
 
 export interface RoadState {
   version: 1;
+  /** `packId@version` the Road was created with. The DO refuses to apply a different pack silently. */
+  pack: string;
   seed: number;
   draws: number;
   relationship: Relationship;
@@ -105,7 +108,10 @@ export type RoadError =
   | "wrong_action_for_pending"
   | "bad_option"
   | "bad_value"
-  | "bad_timezone";
+  | "bad_timezone"
+  | "bad_partner"
+  | "bad_time"
+  | "bad_content";
 
 export type ApplyResult =
   | { ok: true; state: RoadState; entries: StoryEntry[] }

@@ -22,14 +22,20 @@ export const BANNED = [
   // cheesy
   "soulmate", "soul mate", "my everything", "forever and always", "babe", "bae",
   // gendered
-  "he", "she", "him", "her", "his", "hers", "boyfriend", "girlfriend", "husband", "wife", "bride", "groom",
+  "he", "she", "him", "her", "his", "hers", "himself", "herself", "boyfriend", "girlfriend", "husband", "wife", "wives", "bride", "groom",
   // religion and festivals
-  "church", "temple", "mosque", "pray", "prayer", "christmas", "diwali", "eid", "valentine",
+  "church", "temple", "mosque", "pray", "praying", "prayed", "prayer", "christmas", "diwali", "eid", "valentine",
   // money and status
   "salary", "expensive", "rich", "luxury",
   // guilt mechanics
   "streak", "you missed", "don't forget",
 ];
+
+// Unicode letter boundaries, so apostrophes and quotes count as edges ("she'll", 'her'); optional plural.
+const BANNED_RE = BANNED.map((word) => ({
+  word,
+  re: new RegExp(`(?<!\\p{L})${word.replace(/ /g, "\\s+")}(s|es)?(?!\\p{L})`, "u"),
+}));
 
 function check(issues: Issue[], where: string, s: string, max: number) {
   if (s.length > max) issues.push({ where, message: `too long (${s.length} > ${max})` });
@@ -38,11 +44,11 @@ function check(issues: Issue[], where: string, s: string, max: number) {
   }
   if (/[{}]/.test(s.replace(/\{\w+\}/g, ""))) issues.push({ where, message: "unbalanced braces" });
   const lower = s.toLowerCase();
-  for (const word of BANNED) {
-    if (new RegExp(`(^|[^a-z'])${word.replace(/ /g, "\\s+")}([^a-z]|$)`).test(lower)) {
-      issues.push({ where, message: `banned word "${word}"` });
-    }
-  }
+  for (const { word, re } of BANNED_RE) if (re.test(lower)) issues.push({ where, message: `banned word "${word}"` });
+}
+
+function unconditional(req: { all?: string[]; any?: string[]; none?: string[] } | undefined): boolean {
+  return !req || (!req.all?.length && !req.any?.length && !req.none?.length);
 }
 
 /** Every rule the schema cannot express. Empty array means the pack can ship. */
@@ -57,7 +63,11 @@ export function lintPack(pack: Pack): Issue[] {
     seen.add(id);
   };
 
-  const reachable = (where: string, req: { all?: string[]; any?: string[] } | undefined) => {
+  const reachable = (where: string, req: { all?: string[]; any?: string[]; none?: string[] } | undefined) => {
+    for (const f of req?.none ?? []) {
+      if (req?.all?.includes(f)) issues.push({ where, message: `flag "${f}" is in both all and none; can never match` });
+      if (!settable.has(f)) issues.push({ where, message: `excludes flag "${f}" that nothing sets; dead condition` });
+    }
     for (const f of req?.all ?? []) if (!settable.has(f)) issues.push({ where, message: `requires flag "${f}" that nothing sets` });
     if (req?.any?.length && !req.any.some((f) => settable.has(f))) {
       issues.push({ where, message: `requires any of [${req.any.join(", ")}] but nothing sets them` });
@@ -80,12 +90,15 @@ export function lintPack(pack: Pack): Issue[] {
   for (const e of pack.endings) {
     const where = `ending ${e.id}`;
     unique(where, e.id);
+    if (e.relationship !== pack.relationship) issues.push({ where, message: `relationship ${e.relationship} in a ${pack.relationship} pack` });
+    const { min = 0, max = 100 } = e.bond ?? {};
+    if (min > max || min > 100 || max < 0) issues.push({ where, message: `Bond range ${min}..${max} can never match (Bond is 0..100)` });
     check(issues, where, e.text, LIMITS.ending);
     check(issues, `${where} title`, e.title, LIMITS.endingTitle);
     reachable(where, e.requires);
   }
   const fallback = pack.endings.at(-1);
-  if (fallback && (fallback.requires || fallback.bond)) {
+  if (fallback && (!unconditional(fallback.requires) || fallback.bond)) {
     issues.push({ where: `ending ${fallback.id}`, message: "the last Ending is the fallback and must have no conditions" });
   }
 
@@ -103,9 +116,10 @@ export function lintPack(pack: Pack): Issue[] {
     for (const c of d.choices ?? []) check(issues, `${where} choice`, c, LIMITS.option);
   }
 
+  // Sweet Spaces only see sweet Tiles, so each kind needs an unconditional sweet Tile.
   for (const kind of ["choice", "moment", "milestone"] as const) {
-    if (!pack.tiles.some((t) => t.kind === kind && !t.requires)) {
-      issues.push({ where: "tiles", message: `no unconditional ${kind} tile; the Road could run dry` });
+    if (!pack.tiles.some((t) => t.kind === kind && t.tone === "sweet" && unconditional(t.requires))) {
+      issues.push({ where: "tiles", message: `no unconditional sweet ${kind} tile; a sweet Road could run dry` });
     }
   }
   return issues;

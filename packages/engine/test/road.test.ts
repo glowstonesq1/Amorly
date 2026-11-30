@@ -7,6 +7,7 @@ const T0 = Date.parse("2026-06-01T12:00:00Z");
 
 function road(overrides: Partial<Parameters<typeof createRoad>[0]> = {}) {
   return createRoad({
+    pack: "fixture@1",
     seed: 42,
     relationship: "couple",
     tone: "sweet",
@@ -130,7 +131,7 @@ describe("companion", () => {
 
     const named = ok(s, { type: "NAME_COMPANION", partner: 1, nameRef: "blob:abc", now: T0 });
     expect(named.state.companion).toEqual({ stage: 0, nameRef: "blob:abc" });
-    expect(named.entries[0]).toMatchObject({ kind: "companion", stage: 0, bondDelta: 3 });
+    expect(named.entries[0]).toMatchObject({ kind: "companion", stage: 0, bondDelta: 3, partner: null });
 
     // Meet again a Day later: stage 1 beat.
     s = named.state;
@@ -174,5 +175,67 @@ describe("endings", () => {
     expect(finish(["roadtrip"], 70)).toBe("adventurers");
     expect(finish(["roadtrip"], 55)).toBe("steady");
     expect(finish([], 20)).toBe("still-learning");
+  });
+});
+
+describe("review regressions", () => {
+  it("cannot gain Rolls by switching timezone back and forth", () => {
+    let s = road({ timezones: ["Pacific/Kiritimati", "UTC"] });
+    let rolls = 0;
+    for (let i = 0; i < 6; i++) {
+      for (const tz of ["Pacific/Kiritimati", "Etc/GMT+12"]) {
+        s = ok(s, { type: "SET_TIMEZONE", partner: 0, tz }).state;
+        const r = apply(s, { type: "ROLL", partner: 0, value: 1, now: T0 + i }, content);
+        if (r.ok) {
+          rolls++;
+          s = resolve(r.state, 0, T0);
+        }
+      }
+    }
+    expect(rolls).toBe(1);
+  });
+
+  it("returns errors instead of throwing on bad partner, time or content", () => {
+    const s = road();
+    expect(apply(s, { type: "ROLL", partner: 2 as 0, value: 1, now: T0 }, content)).toEqual({ ok: false, error: "bad_partner" });
+    expect(apply(s, { type: "ROLL", partner: 0, value: 1, now: Number.NaN }, content)).toEqual({ ok: false, error: "bad_time" });
+    const f: RoadState = { ...s, partners: [{ ...s.partners[0], pos: 59, finished: true }, { ...s.partners[1], pos: 58 }] };
+    expect(apply(f, { type: "ROLL", partner: 1, value: 1, now: T0 }, { ...content, endings: [] })).toEqual({ ok: false, error: "bad_content" });
+  });
+
+  it("lets a Partner skip a pending choice whose Tile vanished from the pack", () => {
+    let s = road();
+    s = { ...s, partners: [{ ...s.partners[0], pending: { type: "tile", tileId: "gone", kind: "choice" } }, s.partners[1]] };
+    expect(apply(s, { type: "CHOOSE", partner: 0, option: 0, now: T0 }, content)).toEqual({ ok: false, error: "bad_content" });
+    const r = ok(s, { type: "CONTINUE", partner: 0, now: T0 });
+    expect(r.state.partners[0].pending).toBeNull();
+  });
+
+  it("lets either Partner name the Companion, and never asks again", () => {
+    let s = ok(road(), { type: "ROLL", partner: 0, value: 3, now: T0 }).state;
+    s = resolve(s, 0, T0);
+    s = ok(s, { type: "ROLL", partner: 1, value: 3, now: T0 }).state;
+    // Partner 0 was already standing there and names it; Partner 1's prompt is cleared.
+    s = ok(s, { type: "NAME_COMPANION", partner: 0, nameRef: "blob:a", now: T0 }).state;
+    expect(s.partners[1].pending).toBeNull();
+    expect(apply(s, { type: "NAME_COMPANION", partner: 1, nameRef: "blob:b", now: T0 }, content)).toEqual({ ok: false, error: "wrong_action_for_pending" });
+    // With content offering no later stages, a second meeting is stage 1, not a rename.
+    const thin = { ...content, companionStages: 0 };
+    s = (apply(s, { type: "ROLL", partner: 0, value: 2, now: T0 + DAY }, thin) as { state: RoadState }).state;
+    s = resolve(s, 0, T0 + DAY);
+    s = (apply(s, { type: "ROLL", partner: 1, value: 2, now: T0 + DAY }, thin) as { state: RoadState }).state;
+    expect(s.partners[1].pending).toEqual({ type: "companion", stage: 1 });
+  });
+
+  it("does not grow `used` with duplicates", () => {
+    let s = road({ seed: 3 });
+    for (let day = 0; day < 40 && !s.ending; day++) {
+      for (const partner of [0, 1] as const) {
+        if (canRoll(s, partner, T0 + day * DAY)) continue;
+        s = ok(s, { type: "ROLL", partner, value: 1, now: T0 + day * DAY }).state;
+        s = resolve(s, partner, T0 + day * DAY);
+      }
+    }
+    expect(new Set(s.used).size).toBe(s.used.length);
   });
 });

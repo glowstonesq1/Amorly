@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { BOND_MAX, BOND_MIN, apply, canRoll, createRoad, type RoadState } from "../src";
+import { BOND_MAX, BOND_MIN, apply, canRoll, createRoad, dayKey, type RoadState } from "../src";
 import { content } from "./fixture";
 
 const DAY = 24 * 3600_000;
@@ -16,7 +16,7 @@ const step = fc.record({
 });
 
 function play(seed: number, tzs: [string, string], steps: { partner: 0 | 1; value: number; option: number; hours: number }[]) {
-  let s = createRoad({ seed, relationship: "couple", tone: "playful", companionKind: "plant", timezones: tzs });
+  let s = createRoad({ pack: "fixture@1", seed, relationship: "couple", tone: "playful", companionKind: "plant", timezones: tzs });
   let now = T0;
   const rollsByDay = new Map<string, number>();
   for (const st of steps) {
@@ -31,7 +31,8 @@ function play(seed: number, tzs: [string, string], steps: { partner: 0 | 1; valu
       const r = apply(s, a, content);
       if (!r.ok) continue;
       if (a.type === "ROLL") {
-        const key = `${a.partner}:${r.state.partners[a.partner].lastRollDay}`;
+        const p = r.state.partners[a.partner];
+        const key = `${a.partner}:${p.tz}:${dayKey(a.now, p.tz)}`;
         rollsByDay.set(key, (rollsByDay.get(key) ?? 0) + 1);
       }
       s = r.state;
@@ -61,7 +62,7 @@ describe("engine properties", () => {
   it("always reaches a valid Ending when both Partners keep playing", () => {
     fc.assert(
       fc.property(fc.integer(), fc.array(fc.integer({ min: 1, max: 6 }), { minLength: 60, maxLength: 60 }), fc.integer({ min: 0, max: 2 }), (seed, dice, option) => {
-        let s: RoadState = createRoad({ seed, relationship: "couple", tone: "sweet", companionKind: "cat", timezones: ["Asia/Kolkata", "America/New_York"] });
+        let s: RoadState = createRoad({ pack: "fixture@1", seed, relationship: "couple", tone: "sweet", companionKind: "cat", timezones: ["Asia/Kolkata", "America/New_York"] });
         for (let day = 0; day < 60 && !s.ending; day++) {
           const now = T0 + day * DAY;
           for (const partner of [0, 1] as const) {

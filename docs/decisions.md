@@ -4,6 +4,8 @@ Smaller calls made while building. Hard-to-reverse ones are ADRs in `docs/adr/`.
 
 ## Milestone 1
 
+- **Review fixes (Milestone 1 review)**: Rolls are guarded by `lastRollAt` compared as Days in the Partner's *current* timezone, so switching timezone cannot grant extra Rolls (before the fix, alternating Kiritimati and GMT-12 gave six Rolls in one Day). `apply` now returns `bad_partner`, `bad_time` and `bad_content` instead of throwing. State records the pack (`id@version`). A pending choice whose Tile vanished from the pack can be skipped with CONTINUE.
+
 - **Monorepo with pnpm workspaces**: `packages/engine`, `content`, later `apps/web` and `apps/worker`. pnpm is already installed and is strict about phantom deps.
 - **TypeScript 6.0, not 7.0**: 7.0 (native port) is out, but Vite/Vitest/Workers tooling has had less time on it. Revisit at Milestone 5.
 - **"Moment tile" vs "Daily Moment"**: kept both words but they are different things (glossary). Code uses `moment` for the Road tile kind and `daily` for Daily Moments to keep them apart.
@@ -13,7 +15,8 @@ Smaller calls made while building. Hard-to-reverse ones are ADRs in `docs/adr/`.
 - **Bond is 0..100, starts at 50, clamped**. Choice effects are limited to -10..+10 by lint.
 - **Playful tone includes sweet tiles; sweet tone excludes playful tiles.** Sweet is the safer subset.
 - **Engine-set Flags**: the engine sets `companion.arrived` so content can require it. Lint treats it as always reachable.
-- **Companion naming**: the Partner who lands on the shared Tile names the Companion; the name is a ContentBlob id. "Naming together" becomes a UI flow in Milestone 2 (both see the prompt; first submit wins, other can suggest a rename).
+- **Companion naming**: either Partner can name the Companion while it is unnamed; the first name wins and clears the prompt for both. The name is a ContentBlob id. Companion Story Entries have no single Partner (`partner: null`) because a meeting belongs to both.
+- **A meeting outranks the Tile it happens on**, milestones included. Accepted: the milestone is a marker, and meeting your Partner is the bigger moment.
 - **Finishing**: a Partner who reaches the last position stops rolling. When both have finished the engine picks the first Ending (by pack order) whose Flag and Bond conditions match. Lint requires one Ending with no conditions as the fallback.
 - **Engine returns results, does not throw**: `apply` returns `{ ok: true, state, entries } | { ok: false, error }` so the DO can answer clients without try/catch on expected cases (already rolled today, not your pending tile...).
 - **Workers test package**: the brief names `@cloudflare/vitest-pool-workers`; Cloudflare renamed it to `@cloudflare/vitest-plugin` (v1, Aug 2026, supports Vitest 5). Using the new name.

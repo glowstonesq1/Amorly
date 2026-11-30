@@ -20,7 +20,7 @@ describe("sample pack", () => {
     const reached = new Set<string>();
     const DAY = 86_400_000;
     for (let seed = 0; seed < 400 && reached.size < sample.endings.length; seed++) {
-      let s: RoadState = createRoad({ seed, relationship: "couple", tone: "playful", companionKind: "cat", timezones: ["Asia/Kolkata", "Europe/Berlin"] });
+      let s: RoadState = createRoad({ pack: "couple-sample@1", seed, relationship: "couple", tone: "playful", companionKind: "cat", timezones: ["Asia/Kolkata", "Europe/Berlin"] });
       for (let day = 0; !s.ending; day++) {
         const now = Date.UTC(2026, 0, 1, 12) + day * DAY;
         for (const partner of [0, 1] as const) {
@@ -65,9 +65,26 @@ describe("lint", () => {
     expect(messages.some((m) => m.startsWith("too long"))).toBe(true);
   });
 
+  it("catches inflections and quoted words", () => {
+    for (const bad of ["Ask herself", "the wives", "two husbands", "praying hard", "Say 'her' name", "she'll call"]) {
+      const p = clone();
+      p.tiles[0]!.text = bad;
+      expect(lintPack(p).length, bad).toBeGreaterThan(0);
+    }
+  });
+
+  it("flags impossible Ending conditions", () => {
+    const p = clone();
+    p.endings[0]!.bond = { min: 80, max: 20 };
+    p.endings[1]!.requires = { all: ["early-calls"], none: ["early-calls"] };
+    const messages = lintPack(p).map((i) => i.message);
+    expect(messages).toContain("Bond range 80..20 can never match (Bond is 0..100)");
+    expect(messages).toContain('flag "early-calls" is in both all and none; can never match');
+  });
+
   it("does not flag words that merely contain a banned word", () => {
     const p = clone();
-    p.tiles[0]!.text = "The weather there is sheer rain, and the rice is cheap.";
+    p.tiles[0]!.text = "The weather there is sheer rain, they said the rice is cheap, and this, there, history, the theme.";
     expect(lintPack(p)).toEqual([]);
   });
 

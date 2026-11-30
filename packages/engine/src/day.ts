@@ -4,6 +4,7 @@ const formatters = new Map<string, Intl.DateTimeFormat>();
 function formatter(tz: string): Intl.DateTimeFormat {
   let f = formatters.get(tz);
   if (!f) {
+    if (formatters.size >= 512) formatters.clear(); // keys come from clients; keep the cache bounded
     f = new Intl.DateTimeFormat("en-CA", {
       timeZone: tz,
       year: "numeric",
