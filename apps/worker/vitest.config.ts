@@ -12,7 +12,7 @@ const raw = Buffer.concat([Buffer.from([4]), Buffer.from(pub.x!, "base64url"), B
 export default defineConfig({
   plugins: [
     cloudflareTest({
-      wrangler: { configPath: "./wrangler.jsonc" },
+      wrangler: { configPath: "../../wrangler.jsonc" },
       miniflare: {
         bindings: {
           TEST_CLOCK: "1",

@@ -3,10 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "wrangler dev -c ../../wrangler.jsonc",
     "test": "vitest run",
     "typecheck": "tsc -p . && tsc -p scripts",
-    "deploy": "wrangler deploy",
+    "deploy": "wrangler deploy -c ../../wrangler.jsonc",
     "vapid": "tsx scripts/vapid.ts"
   },
   "dependencies": {
