@@ -52,6 +52,8 @@ export interface PartnerState {
   tz: string;
   /** Instant of the last Roll. Compared as Days in the Partner's current timezone, so changing timezone cannot grant extra Rolls. */
   lastRollAt: number | null;
+  /** Rolls taken on the Day of lastRollAt. Missing on older states, which means 1. */
+  rolls?: number;
   pending: Pending | null;
   finished: boolean;
 }
@@ -93,7 +95,7 @@ export type StoryEntry = {
 export type NewStoryEntry = StoryEntry extends infer E ? (E extends StoryEntry ? Omit<E, "seq"> : never) : never;
 
 export type Action =
-  | { type: "ROLL"; partner: PartnerIndex; value: number; now: number }
+  | { type: "ROLL"; partner: PartnerIndex; value: number; now: number; /** Rolls allowed today; the server grants a bonus for connecting. Default 1. */ allowance?: number }
   | { type: "CHOOSE"; partner: PartnerIndex; option: number; now: number }
   | { type: "CONTINUE"; partner: PartnerIndex; now: number }
   | { type: "NAME_COMPANION"; partner: PartnerIndex; nameRef: string; now: number }

@@ -7,6 +7,7 @@ import {
   MAX_BLOCKS,
   prune,
   replaceRange,
+  rollsToday,
   type AvailBlock,
   dayKey,
   isValidTimezone,
@@ -28,13 +29,19 @@ import type {
   Intent,
   IntentResponse,
   PartnerView,
+  PhotoView,
+  Postcard,
+  PostcardKind,
+  PostItem,
   Reaction,
+  RollAllowance,
   ServerMessage,
   SpaceStatus,
   SpaceView,
   StoryItem,
   Visit,
 } from "@amorly/protocol";
+import { PHOTO_EXPIRE_MS, PHOTO_FADE_MS, POSTCARD_TEXT_MAX } from "@amorly/protocol";
 import type { AppEnv } from "./env";
 import { content, pack, packRef } from "./pack";
 import { formatCode, hashCode, newCode, pairingStub } from "./pairing";
@@ -59,6 +66,7 @@ const MAX_SOCKETS_PER_SLOT = 4;
 const TEST_ALARM_PARK_MS = 6 * HOUR;
 
 const UNREFERENCED = `kind='webp'
+  AND NOT EXISTS (SELECT 1 FROM postcards p WHERE p.json LIKE '%' || blobs.id || '%')
   AND NOT EXISTS (SELECT 1 FROM answers a WHERE a.json LIKE '%' || blobs.id || '%')
   AND NOT EXISTS (SELECT 1 FROM daily d WHERE d.json LIKE '%' || blobs.id || '%')`;
 
@@ -107,6 +115,29 @@ type Result<T> = ({ ok: true } & T) | ApiError;
 const fail = (error: ApiErrorCode): ApiError => ({ ok: false, error });
 const REACTIONS: readonly Reaction[] = ["heart", "laugh", "hug", "tellme"];
 const VISIT_MAX_AHEAD = 2 * 366 * DAY;
+const MAX_POSTCARDS = 60;
+const MAX_REPLIES = 40;
+const POSTCARD_KINDS: readonly PostcardKind[] = ["note", "question", "photo"];
+const POSTCARDS_TABLE = "CREATE TABLE IF NOT EXISTS postcards (id TEXT PRIMARY KEY, at INTEGER NOT NULL, json TEXT NOT NULL)";
+
+interface StoredPhoto {
+  blobId: string | null;
+  openedAt: number | null;
+  gone: boolean;
+}
+interface StoredItem {
+  id: string;
+  from: Slot;
+  at: number;
+  text: string | null;
+  photo: StoredPhoto | null;
+}
+interface StoredCard extends StoredItem {
+  kind: PostcardKind;
+  replies: StoredItem[];
+  reactions: Partial<Record<Slot, Reaction>>;
+}
+const photoDue = (p: StoredPhoto, at: number) => (p.openedAt !== null ? p.openedAt + PHOTO_FADE_MS : at + PHOTO_EXPIRE_MS);
 
 function isWebp(b: Uint8Array): boolean {
   if (b.length < 12) return false;
@@ -124,6 +155,7 @@ export class SpaceDO extends DurableObject<AppEnv> {
     ctx.blockConcurrencyWhile(async () => {
       // Tables are created by init(), not here, so probing an unknown id leaves no storage behind.
       this.ready = this.sql("SELECT 1 FROM sqlite_master WHERE type='table' AND name='kv'").toArray().length > 0;
+      if (this.ready) this.sql(POSTCARDS_TABLE); // Spaces created before Postcards existed
       if (this.ready && env.TEST_CLOCK === "1") this.offset = this.getKv<number>("clock") ?? 0;
     });
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
@@ -190,6 +222,7 @@ export class SpaceDO extends DurableObject<AppEnv> {
         "CREATE TABLE partners (slot INTEGER PRIMARY KEY, name TEXT, tz TEXT, city TEXT, lat REAL, lon REAL, token_hash TEXT, joined INTEGER NOT NULL DEFAULT 0)",
       );
       this.sql("CREATE TABLE story (seq INTEGER PRIMARY KEY, json TEXT NOT NULL)");
+      this.sql(POSTCARDS_TABLE);
       this.sql("CREATE TABLE blobs (id TEXT PRIMARY KEY, kind TEXT NOT NULL, slot INTEGER NOT NULL, bytes BLOB NOT NULL, created INTEGER NOT NULL)");
       this.sql("CREATE TABLE tickets (h TEXT PRIMARY KEY, slot INTEGER NOT NULL, exp INTEGER NOT NULL)");
       this.sql("CREATE TABLE answers (seq INTEGER NOT NULL, slot INTEGER NOT NULL, json TEXT NOT NULL, PRIMARY KEY (seq, slot))");
@@ -413,7 +446,7 @@ export class SpaceDO extends DurableObject<AppEnv> {
       partners: [partnerView(rows[0]), partnerView(rows[1])],
       road,
       companionName,
-      canRoll: canRoll(road, slot, now),
+      canRoll: canRoll(road, slot, now, this.allowance(slot, road, now).allowed),
       story,
       daily,
       pendingInvite: inv ? { code: formatCode(inv.code), expiresAt: inv.expiresAt } : null,
@@ -423,7 +456,95 @@ export class SpaceDO extends DurableObject<AppEnv> {
           : null,
       week: [this.week(0, now), this.week(1, now)],
       visit: this.getKv<Visit>("visit"),
+      postcards: this.cards().map((c) => this.cardView(c, slot)),
+      rolls: this.allowance(slot, road, now),
     };
+  }
+
+  // ---------- postcards ----------
+
+  private cards(): StoredCard[] {
+    return this.sql("SELECT json FROM postcards ORDER BY at DESC").toArray().map((r) => JSON.parse(r.json as string) as StoredCard);
+  }
+  private saveCard(c: StoredCard) {
+    this.sql("INSERT OR REPLACE INTO postcards(id, at, json) VALUES (?,?,?)", c.id, c.at, JSON.stringify(c));
+  }
+  private photoView(p: StoredPhoto | null, from: Slot, slot: Slot): PhotoView | null {
+    if (!p) return null;
+    if (from === slot) return { state: "sent" }; // never reveal whether it was opened
+    if (p.gone || !p.blobId) return { state: "gone" };
+    if (p.openedAt === null) return { state: "sealed" };
+    return { state: "open", blobId: p.blobId, fadesAt: p.openedAt + PHOTO_FADE_MS };
+  }
+  private itemView(i: StoredItem, slot: Slot): PostItem {
+    return { id: i.id, from: i.from, at: i.at, text: i.text, photo: this.photoView(i.photo, i.from, slot) };
+  }
+  private cardView(c: StoredCard, slot: Slot): Postcard {
+    return { ...this.itemView(c, slot), kind: c.kind, replies: c.replies.map((r) => this.itemView(r, slot)), reactions: c.reactions };
+  }
+
+  /** Delete photo bytes that are due to fade. Returns whether anything changed. */
+  private fadePhotos(now: number): boolean {
+    let changed = false;
+    for (const c of this.cards()) {
+      let dirty = false;
+      for (const item of [c, ...c.replies]) {
+        const p = item.photo;
+        if (!p || p.gone || photoDue(p, item.at) > now) continue;
+        if (p.blobId) this.sql("DELETE FROM blobs WHERE id=?", p.blobId);
+        p.blobId = null;
+        p.gone = true;
+        dirty = true;
+      }
+      if (dirty) {
+        this.saveCard(c);
+        changed = true;
+      }
+    }
+    return changed;
+  }
+  private nextFade(): number | null {
+    let next: number | null = null;
+    for (const c of this.cards())
+      for (const item of [c, ...c.replies])
+        if (item.photo && !item.photo.gone) {
+          const due = photoDue(item.photo, item.at);
+          if (next === null || due < next) next = due;
+        }
+    return next;
+  }
+
+  /** Text (trimmed, <= 280) and/or a photo this Partner uploaded and has not used yet. */
+  private checkItem(slot: Slot, raw: { text?: unknown; blobId?: unknown }): { text: string | null; photo: StoredPhoto | null } | null {
+    let text: string | null = null;
+    if (raw.text !== undefined) {
+      if (typeof raw.text !== "string") return null;
+      const tx = cleanText(raw.text);
+      if (tx.length > POSTCARD_TEXT_MAX) return null;
+      text = tx || null;
+    }
+    let photo: StoredPhoto | null = null;
+    if (raw.blobId !== undefined) {
+      if (typeof raw.blobId !== "string" || !/^[0-9a-f]{32}$/.test(raw.blobId)) return null;
+      const own = this.sql(`SELECT 1 FROM blobs WHERE id=? AND slot=? AND ${UNREFERENCED}`, raw.blobId, slot).toArray().length > 0;
+      if (!own) return null;
+      photo = { blobId: raw.blobId, openedAt: null, gone: false };
+    }
+    if (!text && !photo) return null;
+    return { text, photo };
+  }
+
+  private allowance(slot: Slot, road: RoadState, now: number): RollAllowance {
+    const bonuses: RollAllowance["bonuses"] = [];
+    const m = this.meta();
+    const { day } = this.spaceDay(m, this.partners(), now);
+    if ((this.sql("SELECT COUNT(*) AS n FROM daily WHERE day=?", day).one().n as number) >= 2) bonuses.push("daily");
+    const tz = road.partners[slot].tz;
+    const today = dayKey(now, tz);
+    const replied = this.cards().some((c) => c.from !== slot && c.replies.some((r) => r.from === slot && dayKey(r.at, tz) === today));
+    if (replied) bonuses.push("postcard");
+    const used = rollsToday(road, slot, now);
+    return { used: Number.isFinite(used) ? used : 1, allowed: 1 + bonuses.length, bonuses };
   }
 
   private week(slot: Slot, now: number): AvailBlock[] {
@@ -451,6 +572,10 @@ export class SpaceDO extends DurableObject<AppEnv> {
       case "SET_WEEK":
       case "SET_VISIT":
       case "REACT":
+      case "POST":
+      case "REPLY":
+      case "OPEN_PHOTO":
+      case "REACT_POST":
         return raw as unknown as IntentX; // field-level checks happen in the handlers
       default:
         return null;
@@ -542,7 +667,9 @@ export class SpaceDO extends DurableObject<AppEnv> {
     switch (intent.type) {
       case "ROLL": {
         const value = rollDie(); // any client-sent value is ignored
-        const r = this.engine(slot, { type: "ROLL", partner: slot, value, now });
+        const road = this.road();
+        const allowance = road ? this.allowance(slot, road, now).allowed : 1;
+        const r = this.engine(slot, { type: "ROLL", partner: slot, value, now, allowance });
         if (!r.ok) return r;
         this.saveRoad(r.state, r.entries);
         return { ok: true, roll: value };
@@ -658,6 +785,53 @@ export class SpaceDO extends DurableObject<AppEnv> {
         if (typeof at !== "number" || !Number.isFinite(at) || at < now - DAY || at > now + VISIT_MAX_AHEAD) return fail("bad_request");
         this.setKv("visit", { at: Math.round(at), setBy: slot } satisfies Visit);
         return { ok: true };
+      }
+
+      case "POST": {
+        if (!POSTCARD_KINDS.includes(intent.kind)) return fail("bad_request");
+        const item = this.checkItem(slot, intent);
+        if (!item) return fail("bad_request");
+        if (intent.kind === "photo" ? !item.photo : !item.text || item.photo) return fail("bad_request");
+        this.saveCard({ id: randomHex(8), from: slot, at: now, ...item, kind: intent.kind, replies: [], reactions: {} });
+        // Keep the newest; older Postcards go, with any photo bytes.
+        for (const old of this.cards().slice(MAX_POSTCARDS)) {
+          for (const it of [old, ...old.replies]) if (it.photo?.blobId) this.sql("DELETE FROM blobs WHERE id=?", it.photo.blobId);
+          this.sql("DELETE FROM postcards WHERE id=?", old.id);
+        }
+        return { ok: true };
+      }
+
+      case "REPLY": {
+        const card = this.cards().find((c) => c.id === intent.postcard);
+        if (!card || card.replies.length >= MAX_REPLIES) return fail("bad_request");
+        const item = this.checkItem(slot, intent);
+        if (!item) return fail("bad_request");
+        card.replies.push({ id: randomHex(8), from: slot, at: now, ...item });
+        this.saveCard(card);
+        return { ok: true };
+      }
+
+      case "OPEN_PHOTO": {
+        for (const c of this.cards()) {
+          const it = [c, ...c.replies].find((x) => x.id === intent.item);
+          if (!it) continue;
+          if (it.from === slot || !it.photo || it.photo.gone) return fail("bad_request");
+          if (it.photo.openedAt === null) {
+            it.photo.openedAt = now;
+            this.saveCard(c);
+          }
+          return { ok: true, notify: false, broadcast: false };
+        }
+        return fail("bad_request");
+      }
+
+      case "REACT_POST": {
+        if (!REACTIONS.includes(intent.reaction)) return fail("bad_request");
+        const card = this.cards().find((c) => c.id === intent.postcard);
+        if (!card || card.from === slot) return fail("bad_request");
+        card.reactions[slot] = intent.reaction;
+        this.saveCard(card);
+        return { ok: true, notify: false };
       }
 
       case "REACT": {
@@ -950,10 +1124,12 @@ export class SpaceDO extends DurableObject<AppEnv> {
 
   // ---------- lifecycle ----------
 
-  private nextEvent(m: Meta): { at: number; kind: "warn48" | "warn24" | "expire" | "delete" | "invite" | "abandon" | "gc" } | null {
-    const ev: { at: number; kind: "warn48" | "warn24" | "expire" | "delete" | "invite" | "abandon" | "gc" }[] = [];
+  private nextEvent(m: Meta): { at: number; kind: "warn48" | "warn24" | "expire" | "delete" | "invite" | "abandon" | "gc" | "fade" } | null {
+    const ev: { at: number; kind: "warn48" | "warn24" | "expire" | "delete" | "invite" | "abandon" | "gc" | "fade" }[] = [];
     const oldest = this.sql(`SELECT MIN(created) AS c FROM blobs WHERE ${UNREFERENCED}`).one().c as number | null;
     if (oldest !== null) ev.push({ at: oldest + BLOB_GRACE_MS, kind: "gc" });
+    const fade = this.nextFade();
+    if (fade !== null) ev.push({ at: fade, kind: "fade" });
     if (m.invite) ev.push({ at: m.invite.expiresAt, kind: "invite" });
     if (m.status === "waiting") ev.push({ at: m.createdAt + ABANDON_MS, kind: "abandon" });
     if (m.status === "active" && m.expiresAt !== null) {
@@ -1021,6 +1197,9 @@ export class SpaceDO extends DurableObject<AppEnv> {
         }
         case "gc":
           this.gcBlobs();
+          break;
+        case "fade":
+          if (this.fadePhotos(now)) this.afterChange(null);
           break;
         case "abandon":
           await this.wipe();

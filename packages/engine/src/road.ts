@@ -97,14 +97,23 @@ function toneFits(spaceTone: Tone, tileTone: Tone): boolean {
 }
 
 /** Can this Partner roll right now? Useful for UI; `apply` enforces the same rule. */
-export function canRoll(state: RoadState, partner: PartnerIndex, now: number): RoadError | null {
+export const MAX_ROLLS_PER_DAY = 3;
+
+/** Rolls already taken in the Partner's current Day. */
+export function rollsToday(state: RoadState, partner: PartnerIndex, now: number): number {
+  const p = state.partners[partner];
+  if (p.lastRollAt === null) return 0;
+  if (now < p.lastRollAt) return Infinity; // clock went backwards: treat as used up
+  return dayKey(now, p.tz) <= dayKey(p.lastRollAt, p.tz) ? (p.rolls ?? 1) : 0;
+}
+
+export function canRoll(state: RoadState, partner: PartnerIndex, now: number, allowance = 1): RoadError | null {
   const p = state.partners[partner];
   if (state.ending) return "season_over";
   if (p.finished) return "finished";
   if (p.pending) return "pending_unresolved";
-  if (p.lastRollAt !== null && (now < p.lastRollAt || dayKey(now, p.tz) <= dayKey(p.lastRollAt, p.tz))) {
-    return "already_rolled_today";
-  }
+  const cap = Math.max(1, Math.min(MAX_ROLLS_PER_DAY, Math.floor(allowance)));
+  if (rollsToday(state, partner, now) >= cap) return "already_rolled_today";
   return null;
 }
 
@@ -135,12 +144,14 @@ export function apply(state: RoadState, action: Action, content: RoadContent): A
     }
 
     case "ROLL": {
-      const blocked = canRoll(s, action.partner, action.now);
+      const blocked = canRoll(s, action.partner, action.now, action.allowance ?? 1);
       if (blocked) return err(blocked);
+      const used = rollsToday(s, action.partner, action.now);
       if (!Number.isInteger(action.value) || action.value < 1 || action.value > 6) return err("bad_value");
       const last = lastPosition(s);
       me.pos = Math.min(me.pos + action.value, last);
       me.lastRollAt = action.now;
+      me.rolls = used + 1;
       const other = s.partners[action.partner === 0 ? 1 : 0];
 
       if (me.pos === last) {

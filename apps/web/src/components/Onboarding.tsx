@@ -4,7 +4,8 @@ import type { Duration } from "@amorly/protocol";
 import { t } from "@/i18n";
 import { ApiFailure, NetworkError } from "@/api";
 import { createSpace, joinSpace } from "@/state/store";
-import { detectTimezone, listTimezones } from "@/lib/time";
+import { detectTimezone } from "@/lib/time";
+import { PlacePicker } from "./PlacePicker";
 import { formatCode, isCompleteCode, normalizeCode } from "@/lib/code";
 import { CompanionArt } from "./Icons";
 
@@ -21,17 +22,7 @@ function Field({ id, label, hint, children }: { id: string; label: string; hint?
 }
 
 function TzSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const zones = listTimezones();
-  const list = zones.includes(value) ? zones : [value, ...zones];
-  return (
-    <select id="tz" className="input" value={value} onChange={(e) => onChange(e.target.value)}>
-      {list.map((z) => (
-        <option key={z} value={z}>
-          {z.replace(/_/g, " ")}
-        </option>
-      ))}
-    </select>
-  );
+  return <PlacePicker id="tz" value={value} withCity={false} onPick={(p) => onChange(p.tz)} />;
 }
 
 function errorText(e: unknown): string {

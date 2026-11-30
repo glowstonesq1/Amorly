@@ -1,6 +1,6 @@
 // In-memory implementation of the wire contract, for `VITE_MOCK=1`. Two Partners in one browser:
 // the dev bar switches which Device the UI is acting as. The rules come from the real engine.
-import { apply, canRoll, checkWeekEdit, createRoad, dayKey, prune, replaceRange, type Action, type AvailBlock, type PartnerIndex, type RoadState, type StoryEntry } from "@amorly/engine";
+import { apply, canRoll, checkWeekEdit, rollsToday, createRoad, dayKey, prune, replaceRange, type Action, type AvailBlock, type PartnerIndex, type RoadState, type StoryEntry } from "@amorly/engine";
 import type {
   ContentBlob,
   Credentials,
@@ -9,6 +9,8 @@ import type {
   IntentResponse,
   PairingCode,
   PartnerView,
+  Postcard,
+  PostItem,
   ServerMessage,
   SpaceStatus,
   SpaceView,
@@ -48,7 +50,41 @@ interface Space {
   lastThink: [number, number];
   week?: [AvailBlock[], AvailBlock[]];
   visit?: SpaceView["visit"];
+  cards?: MockCard[];
   reactions?: Record<string, Partial<Record<PartnerIndex, SpaceView["daily"]["myReaction"]>>>;
+}
+
+interface MockItem {
+  id: string;
+  from: PartnerIndex;
+  at: number;
+  text: string | null;
+  photo: { blobId: string | null; openedAt: number | null } | null;
+}
+type MockCard = MockItem & { kind: Postcard["kind"]; replies: MockItem[]; reactions: Postcard["reactions"] };
+const FADE = 5 * 60_000;
+const EXPIRE = 10 * DAY;
+
+function itemView(i: MockItem, me: PartnerIndex): PostItem {
+  let photo: PostItem["photo"] = null;
+  if (i.photo) {
+    const due = i.photo.openedAt !== null ? i.photo.openedAt + FADE : i.at + EXPIRE;
+    if (i.from === me) photo = { state: "sent" };
+    else if (!i.photo.blobId || due <= now()) photo = { state: "gone" };
+    else if (i.photo.openedAt === null) photo = { state: "sealed" };
+    else photo = { state: "open", blobId: i.photo.blobId, fadesAt: due };
+  }
+  return { id: i.id, from: i.from, at: i.at, text: i.text, photo };
+}
+
+function allowanceOf(s: Space, me: PartnerIndex) {
+  const a = s.daily[dayOf(s)] ?? {};
+  const bonuses: ("daily" | "postcard")[] = [];
+  if (a[0] && a[1]) bonuses.push("daily");
+  const tz = s.road.partners[me].tz;
+  if ((s.cards ?? []).some((c) => c.from !== me && c.replies.some((r) => r.from === me && dayKey(r.at, tz) === dayKey(now(), tz)))) bonuses.push("postcard");
+  const used = rollsToday(s.road, me, now());
+  return { used: Number.isFinite(used) ? used : 1, allowed: 1 + bonuses.length, bonuses };
 }
 
 interface DB {
@@ -136,7 +172,7 @@ function viewFor(s: Space, me: PartnerIndex): SpaceView {
     partners: [pv(0), pv(1)],
     road: s.road,
     companionName: nameRef ? (s.names[nameRef] ?? null) : null,
-    canRoll: status === "active" ? canRoll(s.road, me, now()) : status === "grace" ? "season_over" : null,
+    canRoll: status === "active" ? canRoll(s.road, me, now(), allowanceOf(s, me).allowed) : status === "grace" ? "season_over" : null,
     story: s.story,
     daily: {
       day,
@@ -151,6 +187,8 @@ function viewFor(s: Space, me: PartnerIndex): SpaceView {
     pendingRebind: null,
     week: [prune(s.week?.[0] ?? [], now()), prune(s.week?.[1] ?? [], now())],
     visit: s.visit ?? null,
+    postcards: (s.cards ?? []).map((c) => ({ ...itemView(c, me), kind: c.kind, replies: c.replies.map((r) => itemView(r, me)), reactions: c.reactions })),
+    rolls: allowanceOf(s, me),
   };
 }
 
@@ -186,7 +224,7 @@ function intentFor(s: Space, me: PartnerIndex, intent: Intent): IntentResponse &
   switch (intent.type) {
     case "ROLL": {
       roll = 1 + Math.floor(Math.random() * 6);
-      const e = run({ type: "ROLL", partner: me, value: roll, now: t });
+      const e = run({ type: "ROLL", partner: me, value: roll, now: t, allowance: allowanceOf(s, me).allowed });
       if (e) return e;
       break;
     }
@@ -218,6 +256,32 @@ function intentFor(s: Space, me: PartnerIndex, intent: Intent): IntentResponse &
       const entry = s.story.find((x) => x.seq === intent.seq);
       if (!entry || entry.kind !== "tile") return err("bad_request");
       entry.answers = { ...entry.answers, [me]: intent.answer };
+      break;
+    }
+    case "POST":
+    case "REPLY": {
+      const text = intent.text?.trim() || null;
+      const item: MockItem = { id: Math.random().toString(16).slice(2, 10), from: me, at: t, text, photo: intent.blobId ? { blobId: intent.blobId, openedAt: null } : null };
+      if (!text && !item.photo) return err("bad_request");
+      s.cards ??= [];
+      if (intent.type === "POST") s.cards.unshift({ ...item, kind: intent.kind, replies: [], reactions: {} });
+      else {
+        const c = s.cards.find((x) => x.id === intent.postcard);
+        if (!c) return err("bad_request");
+        c.replies.push(item);
+      }
+      break;
+    }
+    case "OPEN_PHOTO": {
+      const it = (s.cards ?? []).flatMap((c) => [c, ...c.replies]).find((x) => x.id === intent.item);
+      if (!it?.photo || it.from === me) return err("bad_request");
+      it.photo.openedAt ??= t;
+      break;
+    }
+    case "REACT_POST": {
+      const c = (s.cards ?? []).find((x) => x.id === intent.postcard);
+      if (!c || c.from === me) return err("bad_request");
+      c.reactions = { ...c.reactions, [me]: intent.reaction };
       break;
     }
     case "SET_WEEK": {

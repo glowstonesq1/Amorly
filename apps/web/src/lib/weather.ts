@@ -45,6 +45,7 @@ export interface GeoResult {
   admin1?: string;
   latitude: number;
   longitude: number;
+  timezone?: string;
 }
 
 /** City search. City level only; never navigator.geolocation. */
