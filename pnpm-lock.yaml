@@ -37,6 +37,12 @@ importers:
         specifier: 4.11.0
         version: 4.11.0
 
+  packages/protocol:
+    dependencies:
+      '@amorly/engine':
+        specifier: workspace:*
+        version: link:../engine
+
 packages:
 
   '@esbuild/aix-ppc64@0.28.2':

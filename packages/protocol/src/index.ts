@@ -1,0 +1,137 @@
+// The wire contract between the PWA and the Worker. Both sides import these types;
+// nothing here runs. Change this file first, then both sides.
+import type { CompanionKind, PartnerIndex, RoadError, RoadState, StoryEntry, Tone } from "@amorly/engine";
+
+export type Duration = 7 | 30 | 90 | null; // days; null = open-ended
+
+/** Authorization header value: `Bearer <spaceId>.<deviceToken>`. Token is 64 hex chars (256 bits). */
+export type Credentials = { spaceId: string; token: string; partner: PartnerIndex };
+
+// ---------- Pairing ----------
+
+export interface CreateSpaceRequest {
+  displayName: string; // 1..24 chars, trimmed
+  tz: string; // IANA
+  companion: CompanionKind;
+  tone: Tone;
+  duration: Duration;
+  adult: true; // must be literally true
+}
+export interface PairingCode {
+  code: string; // "ABCD-EFGH", alphabet without 0 O 1 I
+  expiresAt: number; // epoch ms, 10 minutes after creation
+}
+export type CreateSpaceResponse = Credentials & PairingCode;
+
+export interface JoinRequest {
+  code: string; // case-insensitive, dash optional
+  displayName: string;
+  tz: string;
+  adult: true;
+}
+export type JoinResponse = Credentials;
+
+// ---------- Personal content ----------
+
+/** Personal content. Phase 2 encrypts these on the Device; the server never reads inside them. */
+export type ContentBlob =
+  | { kind: "text"; text: string } // max 140 chars for answers
+  | { kind: "choice"; index: 0 | 1 } // this-or-that
+  | { kind: "song"; url: string } // https only, max 300 chars
+  | { kind: "photo"; blobId: string } // fetch bytes from GET /api/space/blob/:blobId (image/webp, <= 200 KB)
+  | { kind: "doodle"; blobId: string }; // image/webp from a canvas
+
+// ---------- Space view (GET /api/space and every WebSocket push) ----------
+
+export type SpaceStatus = "waiting" | "active" | "grace";
+
+export interface PartnerView {
+  joined: boolean;
+  name: string | null;
+  tz: string | null;
+  city: string | null; // set by that Partner; never device GPS
+  lat: number | null;
+  lon: number | null;
+}
+
+/** A Story Entry with the personal content attached to it, if any. */
+export type StoryItem = StoryEntry & {
+  answers?: Partial<Record<PartnerIndex, ContentBlob>>; // Moment tiles: each Partner's answer
+};
+
+export interface DailyView {
+  day: string; // YYYY-MM-DD, the Space Day (first Partner's timezone, 4am reset)
+  promptId: string;
+  mine: ContentBlob | null;
+  /** null until I have answered, even if they have. */
+  theirs: ContentBlob | null;
+  theyAnswered: boolean;
+}
+
+export interface SpaceView {
+  spaceId: string;
+  me: PartnerIndex;
+  status: SpaceStatus;
+  relationship: "couple";
+  tone: Tone;
+  companionKind: CompanionKind;
+  createdAt: number;
+  expiresAt: number | null; // null = open-ended
+  graceEndsAt: number | null; // set once status is "grace"
+  keepGoing: PartnerIndex[]; // who has tapped "Keep going" for the current renewal
+  duration: Duration;
+  partners: [PartnerView, PartnerView];
+  road: RoadState; // engine state, no personal content
+  companionName: string | null;
+  canRoll: RoadError | null; // engine canRoll for me, now
+  story: StoryItem[]; // oldest first
+  daily: DailyView;
+  pendingInvite: PairingCode | null; // only while status is "waiting" or a re-invite is open, only shown to the inviter
+}
+
+// ---------- Intents (POST /api/space/intent) ----------
+
+/** `id` is a client-generated UUID; the server applies each id at most once (offline replay safe). */
+export type Intent = { id: string } & (
+  | { type: "ROLL" } // die is rolled on the server
+  | { type: "CHOOSE"; option: number }
+  | { type: "CONTINUE"; answer?: ContentBlob } // answer required for Moment tiles
+  | { type: "NAME_COMPANION"; name: string } // 1..24 chars
+  | { type: "MOMENT_ANSWER"; seq: number; answer: ContentBlob } // the other Partner answers a Moment tile from Our Story
+  | { type: "DAILY_ANSWER"; answer: ContentBlob }
+  | { type: "THINKING_OF_YOU" } // rate-limited: 1 per 10 minutes
+  | { type: "SET_PROFILE"; name?: string; tz?: string; city?: string | null; lat?: number | null; lon?: number | null }
+  | { type: "KEEP_GOING" } // renewal needs both
+  | { type: "REINVITE" } // creates a code that rebinds the OTHER slot and revokes their Device
+);
+
+export type IntentResponse = { ok: true; view: SpaceView; roll?: number } | ApiError;
+
+// ---------- Other endpoints ----------
+// POST /api/space/blob            body: image/webp bytes (<= 200 KB) -> { blobId }
+// GET  /api/space/blob/:id        -> image/webp
+// POST /api/space/push            body: PushSubscriptionJSON -> { ok: true }
+// DELETE /api/space/push          -> { ok: true }
+// POST /api/space/end             -> 204; Space hard-deleted for both
+// GET  /api/space/ws              WebSocket; auth via `?auth=<spaceId>.<token>` (browsers cannot set headers)
+// GET  /api/vapid                 -> { publicKey }
+
+/** Server -> client WebSocket messages. Client sends nothing but pings ("ping" -> "pong"). */
+export type ServerMessage =
+  | { type: "view"; view: SpaceView }
+  | { type: "thinking-of-you" } // play the pulse
+  | { type: "ended" }; // the Space was ended or deleted; show the neutral screen
+
+export type ApiErrorCode =
+  | RoadError
+  | "unauthorized" // missing/wrong/revoked token or unknown Space. Same response for all, on purpose.
+  | "code_invalid" // wrong, used or expired Pairing Code. Same response for all.
+  | "rate_limited"
+  | "bad_request"
+  | "read_only" // Space is in its Grace Period
+  | "not_ready"; // second Partner has not joined yet
+
+export interface ApiError {
+  ok: false;
+  error: ApiErrorCode;
+}
