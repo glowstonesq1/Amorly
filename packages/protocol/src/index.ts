@@ -75,6 +75,44 @@ export interface DailyView {
 /** A one-tap response to a revealed answer. A nudge to talk, not a chat. */
 export type Reaction = "heart" | "laugh" | "hug" | "tellme";
 
+// ---------- Postcards ----------
+// A note, a question or a photo, with replies going back and forth. Text stays while the Space lives.
+// Photos fade: 5 minutes after the recipient opens one, or 10 days after it was sent if never opened.
+// The sender never learns when a photo was opened (no read receipts): their own photos always read as "sent".
+
+export const PHOTO_FADE_MS = 5 * 60_000;
+export const PHOTO_EXPIRE_MS = 10 * 86_400_000;
+export const POSTCARD_TEXT_MAX = 280;
+
+export type PhotoView =
+  | { state: "sent" } // my own photo
+  | { state: "sealed" } // theirs, not opened yet: tap to open
+  | { state: "open"; blobId: string; fadesAt: number } // theirs, opened, still here
+  | { state: "gone" }; // theirs, faded or expired
+
+export interface PostItem {
+  id: string;
+  from: PartnerIndex;
+  at: number;
+  text: string | null;
+  photo: PhotoView | null;
+}
+
+export type PostcardKind = "note" | "question" | "photo";
+
+export interface Postcard extends PostItem {
+  kind: PostcardKind;
+  replies: PostItem[]; // oldest first
+  reactions: Partial<Record<PartnerIndex, Reaction>>;
+}
+
+/** How many Rolls I have today and why. Bonus Rolls come from connecting, never from grinding. */
+export interface RollAllowance {
+  used: number;
+  allowed: number; // 1 + bonuses, at most 3
+  bonuses: ("daily" | "postcard")[];
+}
+
 /** The next time the two of them are together in person. Either Partner may set or clear it. */
 export interface Visit {
   at: number; // epoch ms, the start of that day for whoever set it
@@ -105,6 +143,8 @@ export interface SpaceView {
   /** Our Week: each Partner's self-marked availability, absolute instants, roughly yesterday to two weeks out. */
   week: [AvailBlock[], AvailBlock[]];
   visit: Visit | null;
+  postcards: Postcard[]; // newest first
+  rolls: RollAllowance;
 }
 
 // ---------- Intents (POST /api/space/intent) ----------
@@ -125,6 +165,10 @@ export type Intent = { id: string } & (
   | { type: "SET_WEEK"; from: number; to: number; blocks: AvailBlock[] } // replace my blocks in [from, to); 30-minute aligned, at most 3 days wide
   | { type: "SET_VISIT"; at: number | null }
   | { type: "REACT"; reaction: Reaction } // to today's revealed Daily Moment answer; tapping again replaces it
+  | { type: "POST"; kind: PostcardKind; text?: string; blobId?: string } // photo needs blobId; note/question need text
+  | { type: "REPLY"; postcard: string; text?: string; blobId?: string }
+  | { type: "OPEN_PHOTO"; item: string } // recipient opens a sealed photo; it fades PHOTO_FADE_MS later
+  | { type: "REACT_POST"; postcard: string; reaction: Reaction }
 );
 
 export type IntentResponse = { ok: true; view: SpaceView; roll?: number } | ApiError;

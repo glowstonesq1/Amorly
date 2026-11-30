@@ -18,6 +18,7 @@ import { TileSheet, type TileSheetProps } from "@/components/TileSheet";
 import { PairingCard } from "@/components/PairingCard";
 import { CompanionArt } from "@/components/Icons";
 import { TogetherCard } from "@/components/TogetherCard";
+import { PostcardsSection } from "@/components/Postcards";
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -124,12 +125,22 @@ export function RoadScreen() {
       </button>
     );
   } else if (err === "already_rolled_today") {
-    rollUi = <p className="roll-status">{t("roll.next", { time: nextRollLabel(now, myTz) })}</p>;
-  } else {
+    const earn = !view.rolls.bonuses.includes("daily") ? t("roll.earnDaily") : !view.rolls.bonuses.includes("postcard") ? t("roll.earnPostcard", { name: theirName }) : null;
     rollUi = (
-      <button type="button" className="btn btn-primary roll-btn" onClick={() => void roll()} disabled={tumbling || err !== null}>
-        {tumbling ? t("roll.rolling") : t("roll.button")}
-      </button>
+      <>
+        <p className="roll-status">{t("roll.next", { time: nextRollLabel(now, myTz) })}</p>
+        {earn && <p className="small roll-earn">{earn}</p>}
+      </>
+    );
+  } else {
+    const bonus = view.rolls.used > 0 ? view.rolls.bonuses[view.rolls.used - 1] : undefined;
+    rollUi = (
+      <>
+        <button type="button" className="btn btn-primary roll-btn" onClick={() => void roll()} disabled={tumbling || err !== null}>
+          {tumbling ? t("roll.rolling") : t("roll.button")}
+        </button>
+        {bonus && <p className="small roll-earn" data-bonus>{bonus === "daily" ? t("roll.bonusDaily") : t("roll.bonusPostcard", { name: theirName })}</p>}
+      </>
     );
   }
 
@@ -144,6 +155,8 @@ export function RoadScreen() {
         <TogetherCard view={view} readOnly={readOnly} />
 
         <DailyCard view={view} readOnly={readOnly} reduced={reduced} onSend={sendDaily} />
+
+        <PostcardsSection view={view} readOnly={readOnly} limit={3} />
 
         <section className="card roll" aria-label={t("roll.region")}>
           <Die value={dieValue} tumbling={tumbling} reduced={reduced} />

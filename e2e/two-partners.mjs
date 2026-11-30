@@ -109,6 +109,16 @@ await b.getByRole("button", { name: "Save" }).click();
 await a.getByRole("link", { name: "Today", exact: true }).click();
 await a.locator(".countdown-n").waitFor({ timeout: 10_000 });
 
+step("Postcards: A asks a question, B answers");
+await a.getByRole("radio", { name: "Ask" }).click();
+await a.getByPlaceholder("What do you want to know?").fill("Tea or coffee this morning?");
+await a.getByRole("button", { name: "Send", exact: true }).click();
+await b.getByText("Tea or coffee this morning?").waitFor({ timeout: 10_000 });
+await b.getByRole("button", { name: "Answer", exact: true }).last().click();
+await b.getByPlaceholder("Write back…").fill("Coffee, obviously");
+await b.locator(".reply-box").getByRole("button", { name: "Send" }).click();
+await a.getByText("Coffee, obviously").waitFor({ timeout: 10_000 });
+
 step("A ends the Space; B sees the neutral closed screen");
 await a.getByRole("link", { name: "Settings" }).first().click();
 await a.getByRole("button", { name: "End this Space" }).first().click();

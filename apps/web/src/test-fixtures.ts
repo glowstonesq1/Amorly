@@ -30,6 +30,8 @@ export function makeView(over: Partial<SpaceView> = {}): SpaceView {
     pendingRebind: null,
     week: [[], []],
     visit: null,
+    postcards: [],
+    rolls: { used: 0, allowed: 1, bonuses: [] },
     ...over,
   };
 }

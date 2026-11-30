@@ -3,8 +3,8 @@ import { Link } from "@tanstack/react-router";
 import { t } from "@/i18n";
 import { clearPin, endSpace, send, setPin, useApp } from "@/state/store";
 import { toast } from "@/state/toast";
-import { listTimezones, detectTimezone, hoursUntil } from "@/lib/time";
-import { searchCities, type GeoResult } from "@/lib/weather";
+import { detectTimezone, hoursUntil } from "@/lib/time";
+import { PlacePicker } from "@/components/PlacePicker";
 import { isValidPin } from "@/lib/pin";
 import { chooseManifest, isIos, isStandalone, loadManifestChoice } from "@/lib/install";
 import { disablePush, enablePush, isPushOn, pushSupported } from "@/lib/push";
@@ -28,11 +28,6 @@ function Profile() {
   const mine = view.partners[view.me];
   const [name, setName] = useState(mine.name ?? "");
   const [tz, setTz] = useState(mine.tz ?? detectTimezone());
-  const [q, setQ] = useState("");
-  const [results, setResults] = useState<GeoResult[] | null>(null);
-  const [busy, setBusy] = useState(false);
-  const zones = listTimezones();
-  const list = zones.includes(tz) ? zones : [tz, ...zones];
 
   async function save(body: Parameters<typeof send>[0]) {
     const r = await send(body);
@@ -58,72 +53,24 @@ function Profile() {
       </form>
 
       <div className="stack">
-        <label className="label" htmlFor="tz">
-          {t("field.tz")}
+        <label className="label" htmlFor="place">
+          {t("place.label")}
         </label>
-        <select
-          id="tz"
-          className="input"
+        <PlacePicker
+          id="place"
           value={tz}
-          onChange={(e) => {
-            setTz(e.target.value);
-            void save({ type: "SET_PROFILE", tz: e.target.value });
+          onPick={(p) => {
+            setTz(p.tz);
+            void save({ type: "SET_PROFILE", tz: p.tz, ...(p.city ? { city: p.city.name, lat: p.city.lat, lon: p.city.lon } : {}) });
           }}
-        >
-          {list.map((z) => (
-            <option key={z} value={z}>
-              {z.replace(/_/g, " ")}
-            </option>
-          ))}
-        </select>
-        <p className="small muted">{t("field.tzHint")}</p>
-      </div>
-
-      <form
-        className="stack"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          setBusy(true);
-          setResults(await searchCities(q));
-          setBusy(false);
-        }}
-      >
-        <label className="label" htmlFor="s-city">
-          {t("settings.city")}
-        </label>
-        <p className="small muted">{mine.city ? t("settings.cityNow", { city: mine.city }) : t("settings.cityHelp")}</p>
-        <div className="row">
-          <input id="s-city" className="input" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
-          <button type="submit" className="btn" disabled={busy || q.trim().length < 2}>
-            {t("settings.citySearch")}
-          </button>
-        </div>
-        {results && results.length === 0 && <p className="small muted">{t("settings.cityNone")}</p>}
-        {results && results.length > 0 && (
-          <ul className="list" aria-label={t("settings.cityResults")}>
-            {results.map((r) => (
-              <li key={r.id}>
-                <button
-                  type="button"
-                  className="btn btn-quiet wide"
-                  onClick={() => {
-                    void save({ type: "SET_PROFILE", city: r.name, lat: Math.round(r.latitude * 100) / 100, lon: Math.round(r.longitude * 100) / 100 });
-                    setResults(null);
-                    setQ("");
-                  }}
-                >
-                  {[r.name, r.admin1, r.country].filter(Boolean).join(", ")}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+        />
+        <p className="small muted">{mine.city ? t("settings.cityNow", { city: mine.city }) : t("place.hint")}</p>
         {mine.city && (
           <button type="button" className="btn btn-quiet" onClick={() => void save({ type: "SET_PROFILE", city: null, lat: null, lon: null })}>
             {t("settings.cityClear")}
           </button>
         )}
-      </form>
+      </div>
     </Section>
   );
 }

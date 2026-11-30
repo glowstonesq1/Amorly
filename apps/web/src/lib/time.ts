@@ -2,7 +2,8 @@ import { dayKey } from "@amorly/engine";
 
 export function detectTimezone(): string {
   try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+    return tz === "Asia/Calcutta" ? "Asia/Kolkata" : tz; // the old name some browsers still report
   } catch {
     return "UTC";
   }

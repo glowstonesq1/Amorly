@@ -97,3 +97,5 @@ _Avoid_: leaving, breaking up, deleting account.
 - **Overlap**: time when both Partners are Free. Shown as "Best time to talk".
 - **Visit**: the one shared date when the Partners are next together in person; drives the "Next together" countdown.
 - **Reaction**: a one-tap response to the other Partner's revealed Daily Moment answer.
+- **Postcard**: a question, note or photo from one Partner, with replies going back and forth. Photos on Postcards fade.
+- **Bonus Roll**: an extra Roll in a Day, earned by connecting (both answered the Daily Moment; you wrote back to a Postcard). At most three Rolls a Day.

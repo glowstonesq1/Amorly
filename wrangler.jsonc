@@ -7,6 +7,7 @@
   "build": { "command": "pnpm --filter @amorly/web build", "watch_dir": "apps/web/src" },
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
+  "keep_vars": true, // keep variables set in the dashboard (VAPID_*) across Git deploys
   "observability": { "enabled": false },
   "assets": {
     "directory": "apps/web/dist",

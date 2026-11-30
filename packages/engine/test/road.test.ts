@@ -239,3 +239,31 @@ describe("review regressions", () => {
     expect(new Set(s.used).size).toBe(s.used.length);
   });
 });
+
+describe("bonus rolls", () => {
+  it("allowance 2 lets a Partner roll twice in a Day, capped at 3, reset next Day", () => {
+    let s = road();
+    const roll = (allowance: number) => {
+      const r = apply(s, { type: "ROLL", partner: 0, value: 1, now: T0, allowance }, content);
+      if (!r.ok) throw new Error(r.error);
+      s = r.state;
+      s.partners[0].pending = null;
+    };
+    roll(2);
+    expect(canRoll(s, 0, T0, 1)).toBe("already_rolled_today");
+    expect(canRoll(s, 0, T0, 2)).toBeNull();
+    roll(2);
+    expect(canRoll(s, 0, T0, 2)).toBe("already_rolled_today");
+    expect(canRoll(s, 0, T0, 99)).toBeNull(); // capped at 3
+    roll(99);
+    expect(canRoll(s, 0, T0, 99)).toBe("already_rolled_today");
+    expect(canRoll(s, 0, T0 + DAY, 1)).toBeNull();
+  });
+  it("older states without a roll count read as one roll used", () => {
+    const s = road();
+    s.partners[0].lastRollAt = T0;
+    delete s.partners[0].rolls;
+    expect(canRoll(s, 0, T0, 1)).toBe("already_rolled_today");
+    expect(canRoll(s, 0, T0, 2)).toBeNull();
+  });
+});

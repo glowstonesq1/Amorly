@@ -1866,3 +1866,306 @@ a.tile-card:hover {
     gap: 6px 6px;
   }
 }
+
+/* ---------- place picker ---------- */
+.place {
+  position: relative;
+  display: grid;
+  gap: 8px;
+}
+.place-now {
+  display: grid;
+  gap: 0;
+  font-weight: 700;
+}
+.place-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  max-height: 320px;
+  overflow-y: auto;
+}
+.place-list [role="option"] {
+  display: grid;
+  gap: 1px;
+  min-height: 52px;
+  align-content: center;
+  padding: 6px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.place-list [role="option"][aria-selected="true"] {
+  background: var(--paper-2);
+}
+.place-label {
+  font-weight: 700;
+}
+.place-empty {
+  padding: 12px;
+}
+
+/* ---------- postcards ---------- */
+.postcards {
+  display: grid;
+  gap: 10px;
+}
+.post-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.link-inline {
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+.post-empty {
+  padding: 0 4px;
+}
+.composer {
+  gap: 12px;
+  padding: 12px;
+}
+.composer-kinds {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.kind-btn {
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: var(--paper);
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.kind-btn[aria-checked="true"] {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+.kind-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  line-height: 1;
+}
+.composer-foot {
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.composer-foot > span {
+  margin-right: auto;
+}
+.photo-preview {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  justify-self: start;
+}
+.photo-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 220px;
+  border-radius: 12px;
+}
+.post-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.postcard {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  padding: 14px 14px 12px;
+  border-radius: 6px 20px 20px 20px;
+  background:
+    linear-gradient(90deg, var(--lane) 0 4px, transparent 4px),
+    var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+.postcard[data-kind="question"] {
+  background:
+    linear-gradient(90deg, var(--lane) 0 4px, transparent 4px),
+    repeating-linear-gradient(0deg, transparent 0 27px, color-mix(in oklab, var(--line) 70%, transparent) 27px 28px),
+    var(--card);
+}
+.postcard-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+}
+.stamp {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1.5px dashed var(--lane);
+  color: var(--lane);
+  font-family: var(--font-display);
+  font-weight: 600;
+  flex: none;
+}
+.post-item {
+  display: grid;
+  gap: 8px;
+}
+.post-text {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.replies {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 12px;
+  display: grid;
+  gap: 8px;
+  border-left: 1.5px dashed var(--line-strong);
+}
+.reply {
+  display: grid;
+  gap: 2px;
+}
+.reply-who {
+  font-weight: 700;
+  color: var(--lane);
+}
+.reply-text {
+  overflow-wrap: anywhere;
+}
+.postcard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.reactions.compact .react {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  justify-content: center;
+  font-size: 1.05rem;
+}
+.reply-box {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 6px;
+  width: 100%;
+}
+.icon-btn {
+  width: 48px;
+  min-height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--card);
+  cursor: pointer;
+}
+.icon-btn[data-on] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* photos that fade */
+.photo-slot {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  min-height: 120px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1.5px dashed var(--line-strong);
+  background: var(--paper);
+  text-align: center;
+  color: var(--ink-2);
+  width: 100%;
+}
+.photo-slot[data-state="sealed"] {
+  min-height: 180px;
+  cursor: pointer;
+  border-style: solid;
+  border-color: var(--lane);
+  background:
+    radial-gradient(60% 60% at 30% 30%, color-mix(in oklab, var(--lane) 35%, transparent), transparent 70%),
+    radial-gradient(60% 60% at 75% 70%, color-mix(in oklab, var(--leaf) 30%, transparent), transparent 70%),
+    var(--paper-2);
+  color: var(--ink);
+}
+.seal {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--lane);
+  box-shadow: inset 0 0 0 4px color-mix(in oklab, var(--paper) 40%, transparent);
+}
+.photo-cta {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.photo-open {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+.photo-open img,
+.photo-open .blob-skeleton {
+  display: block;
+  width: 100%;
+  max-height: 56dvh;
+  object-fit: contain;
+  border-radius: 14px;
+  background: var(--paper-2);
+  min-height: 160px;
+}
+.photo-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fade-meter {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--lane) var(--left), var(--line) var(--left));
+}
+.photo-bar .chip {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.roll-earn {
+  color: var(--ink-2);
+}
+.roll-earn[data-bonus] {
+  color: var(--ink);
+  font-weight: 600;
+}
