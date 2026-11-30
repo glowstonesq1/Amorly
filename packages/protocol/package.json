@@ -1,0 +1,8 @@
+{
+  "name": "@amorly/protocol",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc -p .", "test": "echo no tests" },
+  "dependencies": { "@amorly/engine": "workspace:*" }
+}

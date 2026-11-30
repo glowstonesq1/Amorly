@@ -1,0 +1,1706 @@
+{
+  "id": "couple-v1",
+  "version": 1,
+  "language": "en",
+  "relationship": "couple",
+  "tiles": [
+    {
+      "id": "overlap-ten-minutes",
+      "kind": "choice",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "{partner} is about to sleep and you've just woken up. You have ten minutes of overlap.",
+      "options": [
+        {
+          "label": "Call anyway, bed hair and all",
+          "effects": {
+            "bond": 2,
+            "setFlags": [
+              "early-calls"
+            ]
+          }
+        },
+        {
+          "label": "Leave a voice note for their morning",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Save it for tomorrow's overlap",
+          "effects": {
+            "bond": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "shop-window",
+      "kind": "choice",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "You walk past a shop window with something in it that {partner} would laugh at for a week.",
+      "options": [
+        {
+          "label": "Post it to them with no explanation",
+          "effects": {
+            "bond": 2,
+            "setFlags": [
+              "parcel-sent"
+            ]
+          }
+        },
+        {
+          "label": "Photograph it and save it for the visit",
+          "effects": {
+            "bond": 0
+          }
+        },
+        {
+          "label": "Walk on and forget it by the corner",
+          "effects": {
+            "bond": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "three-second-lag",
+      "kind": "choice",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "Two screens, one film, a three-second lag.",
+      "options": [
+        {
+          "label": "Count down and press play together",
+          "effects": {
+            "bond": 2,
+            "setFlags": [
+              "film-nights"
+            ]
+          }
+        },
+        {
+          "label": "Each watch alone, swap reviews after",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Fall asleep twenty minutes in",
+          "effects": {
+            "bond": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "calendar-gap",
+      "kind": "choice",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "You and {partner} open your calendars side by side. There is exactly one weekend that fits.",
+      "options": [
+        {
+          "label": "Book it before either of you wobbles",
+          "effects": {
+            "bond": 3,
+            "setFlags": [
+              "visit-planned"
+            ]
+          }
+        },
+        {
+          "label": "Pencil it in and sort the details tomorrow",
+          "effects": {
+            "bond": 1,
+            "setFlags": [
+              "visit-planned"
+            ]
+          }
+        },
+        {
+          "label": "Say you'll check and get back to them",
+          "effects": {
+            "bond": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "playlist-start",
+      "kind": "choice",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "{partner} sends you one song with no explanation, just the link.",
+      "options": [
+        {
+          "label": "Send one back as an answer",
+          "effects": {
+            "bond": 2,
+            "setFlags": [
+              "playlist"
+            ]
+          }
+        },
+        {
+          "label": "Reply with a single exclamation mark",
+          "effects": {
+            "bond": 0
+          }
+        },
+        {
+          "label": "Listen twice and say nothing",
+          "effects": {
+            "bond": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "word-from-elsewhere",
+      "kind": "choice",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "{partner} uses a word you don't know, and it's the only word that fits.",
+      "options": [
+        {
+          "label": "Ask them to teach you how to say it",
+          "effects": {
+            "bond": 2,
+            "setFlags": [
+              "word-learned"
+            ]
+          }
+        },
+        {
+          "label": "Guess the spelling in your next text",
+          "effects": {
+            "bond": 0
+          }
+        },
+        {
+          "label": "Nod as if you understood",
+          "effects": {
+            "bond": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "same-supper",
+      "kind": "choice",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "{partner} suggests you both cook the same simple recipe tonight, in two different kitchens.",
+      "options": [
+        {
+          "label": "Cook it together on camera",
+          "effects": {
+            "bond": 2,
+            "setFlags": [
+              "recipe"
+            ]
+          }
+        },
+        {
+          "label": "Cook it alone, send a photo of the result",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Order something and call it a tribute",
+          "effects": {
+            "bond": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "phone-on-silent",
+      "kind": "choice",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "Your phone was on silent all afternoon and {partner} called twice.",
+      "options": [
+        {
+          "label": "Call back with the whole boring reason",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Send a photo of the phone, looking guilty",
+          "effects": {
+            "bond": 0
+          }
+        },
+        {
+          "label": "Text 'sorry, later?' and remember at midnight",
+          "effects": {
+            "bond": -3
+          }
+        }
+      ]
+    },
+    {
+      "id": "frozen-face",
+      "kind": "choice",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "The call freezes on {partner}'s face, mid-laugh.",
+      "options": [
+        {
+          "label": "Screenshot it. They'll hate it.",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Wait it out and keep a straight face",
+          "effects": {
+            "bond": 0
+          }
+        },
+        {
+          "label": "Hang up and redial, grumbling",
+          "effects": {
+            "bond": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "four-minute-note",
+      "kind": "choice",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "{partner} sends a four-minute voice note about something very small.",
+      "options": [
+        {
+          "label": "Listen to all of it and answer in kind",
+          "effects": {
+            "bond": 3
+          }
+        },
+        {
+          "label": "Listen at double speed",
+          "effects": {
+            "bond": -1
+          }
+        },
+        {
+          "label": "Save it for a quiet moment and lose track",
+          "effects": {
+            "bond": -2
+          }
+        }
+      ]
+    },
+    {
+      "id": "wrong-hour",
+      "kind": "choice",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "You did the time-zone sum wrong and called {partner} at a terrible hour.",
+      "options": [
+        {
+          "label": "Own it with a long, grovelling voice note",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Claim it was on purpose",
+          "effects": {
+            "bond": 0
+          }
+        },
+        {
+          "label": "Say nothing and hope they're not cross",
+          "effects": {
+            "bond": -2
+          }
+        }
+      ]
+    },
+    {
+      "id": "small-ordinary-thing",
+      "kind": "choice",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "You miss something small and ordinary: the way {partner} leaves cupboard doors open.",
+      "options": [
+        {
+          "label": "Tell them exactly what you miss",
+          "effects": {
+            "bond": 3
+          }
+        },
+        {
+          "label": "Send a photo of an open door, no caption",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Keep it to yourself",
+          "effects": {
+            "bond": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "visit-countdown",
+      "kind": "choice",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "requires": {
+        "all": [
+          "visit-planned"
+        ]
+      },
+      "text": "The visit is close enough now to count in sleeps.",
+      "options": [
+        {
+          "label": "Start a shared countdown",
+          "effects": {
+            "bond": 2,
+            "setFlags": [
+              "countdown"
+            ]
+          }
+        },
+        {
+          "label": "Pretend you're not counting",
+          "effects": {
+            "bond": 0
+          }
+        },
+        {
+          "label": "Send a list of everything you'll surely forget to do",
+          "effects": {
+            "bond": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "playlist-shuffle",
+      "kind": "choice",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "requires": {
+        "all": [
+          "playlist"
+        ]
+      },
+      "text": "The shared playlist plays a song neither of you remembers adding.",
+      "options": [
+        {
+          "label": "Ask who's guilty",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Blame {partner} regardless",
+          "effects": {
+            "bond": 0
+          }
+        },
+        {
+          "label": "Skip it without a word",
+          "effects": {
+            "bond": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "parcel-arrives",
+      "kind": "choice",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "requires": {
+        "all": [
+          "parcel-sent"
+        ]
+      },
+      "text": "{partner} opens your parcel on a video call and tries very hard not to look pleased.",
+      "options": [
+        {
+          "label": "Ask where it's going to live",
+          "effects": {
+            "bond": 2
+          }
+        },
+        {
+          "label": "Admit you nearly kept it",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Take credit for the wrapping, which was a bag",
+          "effects": {
+            "bond": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "film-gone-quiet",
+      "kind": "choice",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "requires": {
+        "all": [
+          "film-nights"
+        ]
+      },
+      "text": "Halfway through the film, {partner} has gone quiet. Asleep or just absorbed?",
+      "options": [
+        {
+          "label": "Whisper the rest of the plot",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Pause it and wait with them",
+          "effects": {
+            "bond": 0
+          }
+        },
+        {
+          "label": "Finish it alone and spoil it later",
+          "effects": {
+            "bond": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "overlap-late",
+      "kind": "choice",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "requires": {
+        "all": [
+          "early-calls"
+        ]
+      },
+      "text": "Your early calls have become a habit. Tonight {partner} is late, and the overlap is shrinking.",
+      "options": [
+        {
+          "label": "Leave the call open and do small chores",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Send 'whenever you're here' and carry on",
+          "effects": {
+            "bond": 0
+          }
+        },
+        {
+          "label": "Give up on tonight",
+          "effects": {
+            "bond": -2
+          }
+        }
+      ]
+    },
+    {
+      "id": "word-misused",
+      "kind": "choice",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "requires": {
+        "all": [
+          "word-learned"
+        ]
+      },
+      "text": "You used {partner}'s word at the wrong moment and they laughed so hard the call dropped.",
+      "options": [
+        {
+          "label": "Use it again, on purpose",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Ask for a pronunciation check",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Retire the word forever",
+          "effects": {
+            "bond": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "recipe-results",
+      "kind": "choice",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "requires": {
+        "all": [
+          "recipe"
+        ]
+      },
+      "text": "You compare suppers on camera. One of you has made a meal. The other has made a lesson.",
+      "options": [
+        {
+          "label": "Swap plates through the screen, in spirit",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Rate each other's results out of ten, kindly",
+          "effects": {
+            "bond": 0
+          }
+        },
+        {
+          "label": "Rate them honestly",
+          "effects": {
+            "bond": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "good-news-late",
+      "kind": "choice",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "Something good happens to you at an hour when {partner} is asleep.",
+      "options": [
+        {
+          "label": "Write it down so they wake up to it",
+          "effects": {
+            "bond": 2
+          }
+        },
+        {
+          "label": "Wait and tell it properly tomorrow",
+          "effects": {
+            "bond": 0
+          }
+        },
+        {
+          "label": "Tell everyone else first",
+          "effects": {
+            "bond": -2
+          }
+        }
+      ]
+    },
+    {
+      "id": "photo-request",
+      "kind": "choice",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "{partner} asks for a photo of whatever is in front of you.",
+      "options": [
+        {
+          "label": "Send the real, untidy view",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Tidy up first, then send",
+          "effects": {
+            "bond": 0
+          }
+        },
+        {
+          "label": "Send an older photo and hope",
+          "effects": {
+            "bond": -2
+          }
+        }
+      ]
+    },
+    {
+      "id": "rough-day",
+      "kind": "choice",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "{partner} has had a rough day and doesn't want advice.",
+      "options": [
+        {
+          "label": "Stay on the line and say very little",
+          "effects": {
+            "bond": 3
+          }
+        },
+        {
+          "label": "Send something silly to look at",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Offer three solutions anyway",
+          "effects": {
+            "bond": -2
+          }
+        }
+      ]
+    },
+    {
+      "id": "six-hours-quiet",
+      "kind": "choice",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "{partner} hasn't replied for six hours. It's almost certainly nothing.",
+      "options": [
+        {
+          "label": "Send a light 'thinking of you'",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Say nothing and be fine about it",
+          "effects": {
+            "bond": 0
+          }
+        },
+        {
+          "label": "Send four messages in an hour",
+          "effects": {
+            "bond": -2
+          }
+        }
+      ]
+    },
+    {
+      "id": "two-weathers",
+      "kind": "choice",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "It's raining where you are and sunny where {partner} is.",
+      "options": [
+        {
+          "label": "Hold the phone out the window so they can hear",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Do a dull weather-presenter voice",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Complain, then ask about theirs",
+          "effects": {
+            "bond": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "visit-slips",
+      "kind": "choice",
+      "tone": "playful",
+      "relationship": "couple",
+      "weight": 1,
+      "requires": {
+        "all": [
+          "visit-planned"
+        ]
+      },
+      "text": "The visit has moved by three weeks. Again.",
+      "options": [
+        {
+          "label": "Say it's fine when it isn't quite",
+          "effects": {
+            "bond": -3
+          }
+        },
+        {
+          "label": "Say it's annoying, then pick the new date together",
+          "effects": {
+            "bond": 2
+          }
+        },
+        {
+          "label": "Invent a ridiculous consolation plan",
+          "effects": {
+            "bond": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "no-date",
+      "kind": "choice",
+      "tone": "playful",
+      "relationship": "couple",
+      "weight": 1,
+      "requires": {
+        "none": [
+          "visit-planned"
+        ]
+      },
+      "text": "There's no date for the next visit, and you both know it.",
+      "options": [
+        {
+          "label": "Name a month out loud",
+          "effects": {
+            "bond": 2,
+            "setFlags": [
+              "visit-planned"
+            ]
+          }
+        },
+        {
+          "label": "Talk about the weather, firmly",
+          "effects": {
+            "bond": -2
+          }
+        },
+        {
+          "label": "Suggest 'soon' and look away",
+          "effects": {
+            "bond": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "parcel-idea",
+      "kind": "choice",
+      "tone": "playful",
+      "relationship": "couple",
+      "weight": 1,
+      "requires": {
+        "none": [
+          "parcel-sent"
+        ]
+      },
+      "text": "You've been meaning to post {partner} something small for weeks.",
+      "options": [
+        {
+          "label": "Wrap something in a sock and post it today",
+          "effects": {
+            "bond": 2,
+            "setFlags": [
+              "parcel-sent"
+            ]
+          }
+        },
+        {
+          "label": "Keep meaning to",
+          "effects": {
+            "bond": -1
+          }
+        },
+        {
+          "label": "Save it for the visit",
+          "effects": {
+            "bond": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "film-argument",
+      "kind": "choice",
+      "tone": "playful",
+      "relationship": "couple",
+      "weight": 1,
+      "requires": {
+        "all": [
+          "film-nights"
+        ]
+      },
+      "text": "Film night, and you've each picked a different film.",
+      "options": [
+        {
+          "label": "Flip a coin on camera",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Win by being very polite about it",
+          "effects": {
+            "bond": -1
+          }
+        },
+        {
+          "label": "Give in at once, with a sigh",
+          "effects": {
+            "bond": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "playlist-takeover",
+      "kind": "choice",
+      "tone": "playful",
+      "relationship": "couple",
+      "weight": 1,
+      "requires": {
+        "all": [
+          "playlist"
+        ]
+      },
+      "text": "The shared playlist has become three-quarters {partner}'s songs.",
+      "options": [
+        {
+          "label": "Add ten of yours in one night",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Call it a strategy and say nothing",
+          "effects": {
+            "bond": 0
+          }
+        },
+        {
+          "label": "Remove one of theirs as a protest",
+          "effects": {
+            "bond": -2
+          }
+        }
+      ]
+    },
+    {
+      "id": "tired-contest",
+      "kind": "choice",
+      "tone": "playful",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "{partner} insists their afternoon is more tiring than your morning.",
+      "options": [
+        {
+          "label": "Concede, grandly",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Demand a photo as evidence",
+          "effects": {
+            "bond": 0
+          }
+        },
+        {
+          "label": "Escalate with a list",
+          "effects": {
+            "bond": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "lunch-envy",
+      "kind": "choice",
+      "tone": "playful",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "{partner} sends a photo of lunch. You are eating crackers over the sink.",
+      "options": [
+        {
+          "label": "Send the crackers back, with pride",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Take a sad portrait of the crackers",
+          "effects": {
+            "bond": 0
+          }
+        },
+        {
+          "label": "Say you're not hungry, loudly, to nobody",
+          "effects": {
+            "bond": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "waved-at-screen",
+      "kind": "choice",
+      "tone": "playful",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "You waved at the screen after the call ended. Nobody was there.",
+      "options": [
+        {
+          "label": "Confess to {partner}",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Do it again next call, on purpose",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Deny everything",
+          "effects": {
+            "bond": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "game-night",
+      "kind": "choice",
+      "tone": "playful",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "{partner} suggests a game over video. You are extremely bad at it.",
+      "options": [
+        {
+          "label": "Play badly and loudly",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Practise in secret first",
+          "effects": {
+            "bond": 0
+          }
+        },
+        {
+          "label": "Suggest a game you can win",
+          "effects": {
+            "bond": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "five-words",
+      "kind": "choice",
+      "tone": "playful",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "{partner} asks you to describe your day in exactly five words.",
+      "options": [
+        {
+          "label": "Five words, all of them accurate",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Fifteen words, called five",
+          "effects": {
+            "bond": 0
+          }
+        },
+        {
+          "label": "Five words, four of them 'tired'",
+          "effects": {
+            "bond": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "bus-laugh",
+      "kind": "choice",
+      "tone": "playful",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "You laugh out loud at a message on the bus. A stranger smiles at you.",
+      "options": [
+        {
+          "label": "Forward it with a witness report",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Tell {partner} you're now a public menace",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Pretend you were coughing",
+          "effects": {
+            "bond": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "kitchen-dance",
+      "kind": "choice",
+      "tone": "playful",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "{partner} sends a clip of themselves dancing badly in the kitchen.",
+      "options": [
+        {
+          "label": "Send a worse clip back",
+          "effects": {
+            "bond": 3
+          }
+        },
+        {
+          "label": "Watch it eleven times",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Reply 'cute' and move on",
+          "effects": {
+            "bond": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "reply-in-head",
+      "kind": "choice",
+      "tone": "playful",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "You answered {partner}'s message in your head. You only now notice you never sent it.",
+      "options": [
+        {
+          "label": "Send it, with the original date",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Pretend you just wrote it",
+          "effects": {
+            "bond": -1
+          }
+        },
+        {
+          "label": "Act as if you replied all along",
+          "effects": {
+            "bond": -2
+          }
+        }
+      ]
+    },
+    {
+      "id": "who-calls-first",
+      "kind": "choice",
+      "tone": "playful",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "You have a small, dumb argument about whose turn it is to call.",
+      "options": [
+        {
+          "label": "Both call at once and get the busy tone",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Settle it with a coin flip on camera",
+          "effects": {
+            "bond": 1
+          }
+        },
+        {
+          "label": "Stay stubborn until someone caves",
+          "effects": {
+            "bond": -2
+          }
+        }
+      ]
+    },
+    {
+      "id": "window-view",
+      "kind": "moment",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "Describe what you can see from the nearest window, for {partner}."
+    },
+    {
+      "id": "small-win",
+      "kind": "moment",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "Tell {partner} one small thing that went right today."
+    },
+    {
+      "id": "ten-seconds-of-sound",
+      "kind": "moment",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "Record ten seconds of the sound around you right now and send it to {partner}."
+    },
+    {
+      "id": "wish-you-saw",
+      "kind": "moment",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "Tell {partner} about one ordinary thing you wish they'd seen today."
+    },
+    {
+      "id": "guess-their-morning",
+      "kind": "moment",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "Guess what {partner} is doing right now, then ask how wrong you were."
+    },
+    {
+      "id": "first-thought",
+      "kind": "moment",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "Tell {partner} the first thing you thought of this morning. Edited, if you must."
+    },
+    {
+      "id": "small-thanks",
+      "kind": "moment",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "Thank {partner} for one small thing they did this week that they've probably forgotten."
+    },
+    {
+      "id": "carried-object",
+      "kind": "moment",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "Send {partner} a photo of something you've carried around for weeks and never explained."
+    },
+    {
+      "id": "worst-photo",
+      "kind": "moment",
+      "tone": "playful",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "Send {partner} the worst photo of yourself you can find. No context."
+    },
+    {
+      "id": "weather-report",
+      "kind": "moment",
+      "tone": "playful",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "Give {partner} a weather report, in a serious voice, under a false name."
+    },
+    {
+      "id": "snack-review",
+      "kind": "moment",
+      "tone": "playful",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "Review the nearest snack for {partner} in exactly three sentences."
+    },
+    {
+      "id": "two-truths",
+      "kind": "moment",
+      "tone": "playful",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "Tell {partner} two true things and one invented thing about your day. They guess."
+    },
+    {
+      "id": "look-back",
+      "kind": "milestone",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "Another stretch of the Road is behind you both. Our Story is getting longer."
+    },
+    {
+      "id": "ordinary-tuesdays",
+      "kind": "milestone",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "Look back for a moment. There's a lot of Road behind you, and most of it was ordinary Tuesdays."
+    },
+    {
+      "id": "marker-stone",
+      "kind": "milestone",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "A marker stands at the side of the Road. Scratched on the back are two sets of initials, one slightly crooked."
+    },
+    {
+      "id": "the-bend",
+      "kind": "milestone",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "text": "The Road bends here. From the corner you can see both sets of footprints, closer together than you'd think."
+    },
+    {
+      "id": "companion-and-the-letter",
+      "kind": "companion",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "requires": {
+        "all": [
+          "companion.arrived"
+        ]
+      },
+      "text": "{companionName} has taken a great interest in the last thing {partner} sent you.",
+      "variants": {
+        "cat": "{companionName} is asleep on the last thing {partner} sent you, and won't move.",
+        "dog": "{companionName} has carried the last thing {partner} sent you around the room, as a favour.",
+        "baby": "{companionName} has grabbed the last thing {partner} sent you and is holding it very seriously.",
+        "plant": "{companionName} has leaned toward the last thing {partner} sent you, like it's the sun."
+      }
+    },
+    {
+      "id": "companion-at-the-call",
+      "kind": "companion",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "requires": {
+        "all": [
+          "companion.arrived"
+        ]
+      },
+      "text": "{companionName} keeps drifting into the corner of your calls with {partner}.",
+      "variants": {
+        "cat": "{companionName} sits in front of the camera during your call with {partner}, and presents a tail.",
+        "dog": "{companionName} hears {partner}'s voice on the call and sits up very straight.",
+        "baby": "{companionName} waves at the screen whenever you call {partner}, at nobody in particular.",
+        "plant": "{companionName} has been moved to the windowsill by the screen, just in case {partner} calls."
+      }
+    },
+    {
+      "id": "companion-sleeps-through",
+      "kind": "companion",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "requires": {
+        "all": [
+          "companion.arrived"
+        ]
+      },
+      "text": "{companionName} sleeps through your whole call with {partner} and somehow still improves it.",
+      "variants": {
+        "plant": "{companionName} has pushed out a new leaf during your call with {partner}. Nobody has said anything."
+      }
+    },
+    {
+      "id": "companion-reads-message",
+      "kind": "companion",
+      "tone": "sweet",
+      "relationship": "couple",
+      "weight": 1,
+      "requires": {
+        "all": [
+          "companion.arrived"
+        ]
+      },
+      "text": "You read {partner}'s message out loud, and {companionName} listens like it matters.",
+      "variants": {
+        "plant": "You read {partner}'s message out loud, and {companionName} seems to listen."
+      }
+    },
+    {
+      "id": "companion-time-zones",
+      "kind": "companion",
+      "tone": "playful",
+      "relationship": "couple",
+      "weight": 1,
+      "requires": {
+        "all": [
+          "companion.arrived"
+        ]
+      },
+      "text": "{companionName} has strong opinions about time zones, voiced at exactly the wrong hour.",
+      "variants": {
+        "plant": "{companionName} has strong opinions about time zones, shown by drooping at exactly the wrong hour."
+      }
+    },
+    {
+      "id": "companion-undignified",
+      "kind": "companion",
+      "tone": "playful",
+      "relationship": "couple",
+      "weight": 1,
+      "requires": {
+        "all": [
+          "companion.arrived"
+        ]
+      },
+      "text": "{companionName} has been caught on camera doing something deeply undignified.",
+      "variants": {
+        "baby": "{companionName} has been caught on camera in a hat that does not fit, looking thrilled.",
+        "plant": "{companionName} has toppled over, dramatically, on camera, in front of everyone."
+      }
+    }
+  ],
+  "endings": [
+    {
+      "id": "fellow-travellers",
+      "relationship": "couple",
+      "title": "Fellow travellers",
+      "requires": {
+        "any": [
+          "early-calls",
+          "film-nights",
+          "playlist",
+          "recipe"
+        ]
+      },
+      "bond": {
+        "min": 70
+      },
+      "text": "You found ways to share ordinary days from far apart: early calls, bad lag, small rituals that were only yours. The distance is still there. It just has a lot of you both in it now."
+    },
+    {
+      "id": "steady",
+      "relationship": "couple",
+      "title": "Steady",
+      "bond": {
+        "min": 45
+      },
+      "text": "Not every day lined up, and you kept turning up for each other anyway. The Road is longer behind you than it looked at the start."
+    },
+    {
+      "id": "still-writing",
+      "relationship": "couple",
+      "title": "Still writing it",
+      "text": "Some stretches were hard, and you both kept walking. Every line in Our Story is one you wrote together, the quiet ones too."
+    }
+  ],
+  "companionBeats": [
+    {
+      "stage": 0,
+      "text": "You both landed on the same spot, and a small {companion} was waiting there. It needs a name.",
+      "variants": {
+        "baby": "You both landed on the same spot, and a baby was waiting there. They need a name.",
+        "plant": "You both landed on the same spot, and a seedling had pushed up between you. It needs a name."
+      }
+    },
+    {
+      "stage": 1,
+      "text": "{companionName} has started following you both along the Road.",
+      "variants": {
+        "plant": "{companionName} has put out a second leaf."
+      }
+    },
+    {
+      "stage": 2,
+      "text": "{companionName} knows the sound of {partner}'s voice on the phone now.",
+      "variants": {
+        "plant": "{companionName} turns toward the phone whenever {partner} calls. Probably the light."
+      }
+    },
+    {
+      "stage": 3,
+      "text": "{companionName} has grown a lot, and still falls asleep on whoever is closest.",
+      "variants": {
+        "baby": "{companionName} is walking now, and heads straight for whoever is on the phone.",
+        "plant": "{companionName} needs a bigger pot. Nobody is surprised."
+      }
+    },
+    {
+      "stage": 4,
+      "text": "{companionName} is fully grown and has chosen a favourite spot. It's the one with the best signal.",
+      "variants": {
+        "baby": "{companionName} is a proper little person now, and has opinions about which of you gets the phone.",
+        "plant": "{companionName} is tall enough to see out of the window. It's choosing the view."
+      }
+    }
+  ],
+  "daily": [
+    {
+      "id": "breakfast-honestly",
+      "type": "line",
+      "tone": "sweet",
+      "relationship": "couple",
+      "text": "What did you have for breakfast? Honestly."
+    },
+    {
+      "id": "one-small-good",
+      "type": "line",
+      "tone": "sweet",
+      "relationship": "couple",
+      "text": "Name one small good thing from today, so far."
+    },
+    {
+      "id": "today-in-a-word",
+      "type": "line",
+      "tone": "sweet",
+      "relationship": "couple",
+      "text": "Describe today in one word. Then add a second, if the first lied."
+    },
+    {
+      "id": "what-you-miss-today",
+      "type": "line",
+      "tone": "sweet",
+      "relationship": "couple",
+      "text": "Finish the sentence: 'Today I wanted {partner} to see...'"
+    },
+    {
+      "id": "overheard",
+      "type": "line",
+      "tone": "playful",
+      "relationship": "couple",
+      "text": "Write down the strangest thing you overheard today."
+    },
+    {
+      "id": "morning-or-night-plan",
+      "type": "line",
+      "tone": "sweet",
+      "relationship": "couple",
+      "text": "What's one thing you're looking forward to this week?"
+    },
+    {
+      "id": "window-or-aisle",
+      "type": "this-or-that",
+      "tone": "sweet",
+      "relationship": "couple",
+      "text": "On the next trip to see {partner}:",
+      "choices": [
+        "Window seat",
+        "Aisle seat"
+      ]
+    },
+    {
+      "id": "call-or-note",
+      "type": "this-or-that",
+      "tone": "sweet",
+      "relationship": "couple",
+      "text": "Tonight, if you could pick:",
+      "choices": [
+        "A long call",
+        "A short voice note"
+      ]
+    },
+    {
+      "id": "early-or-late",
+      "type": "this-or-that",
+      "tone": "sweet",
+      "relationship": "couple",
+      "text": "For the overlap hour:",
+      "choices": [
+        "Early start",
+        "Late finish"
+      ]
+    },
+    {
+      "id": "sweet-or-salty",
+      "type": "this-or-that",
+      "tone": "sweet",
+      "relationship": "couple",
+      "text": "Snack for a film night:",
+      "choices": [
+        "Sweet",
+        "Salty"
+      ]
+    },
+    {
+      "id": "rain-or-sun",
+      "type": "this-or-that",
+      "tone": "playful",
+      "relationship": "couple",
+      "text": "For {partner}'s next free afternoon:",
+      "choices": [
+        "Rain on the window",
+        "Sun on the floor"
+      ]
+    },
+    {
+      "id": "quiet-or-loud",
+      "type": "this-or-that",
+      "tone": "sweet",
+      "relationship": "couple",
+      "text": "Together but far apart, which one?",
+      "choices": [
+        "Quiet company",
+        "Chatty company"
+      ]
+    },
+    {
+      "id": "where-you-are",
+      "type": "photo",
+      "tone": "sweet",
+      "relationship": "couple",
+      "text": "Show {partner} where you're sitting right now."
+    },
+    {
+      "id": "light-today",
+      "type": "photo",
+      "tone": "sweet",
+      "relationship": "couple",
+      "text": "Photograph the light where you are, whatever it's doing."
+    },
+    {
+      "id": "something-blue",
+      "type": "photo",
+      "tone": "sweet",
+      "relationship": "couple",
+      "text": "Find something blue near you and send it to {partner}."
+    },
+    {
+      "id": "your-hands",
+      "type": "photo",
+      "tone": "sweet",
+      "relationship": "couple",
+      "text": "Send a photo of what your hands are doing right now."
+    },
+    {
+      "id": "lunch-view",
+      "type": "photo",
+      "tone": "playful",
+      "relationship": "couple",
+      "text": "Send your most unflattering lunch, no explanation."
+    },
+    {
+      "id": "shoes-by-door",
+      "type": "photo",
+      "tone": "sweet",
+      "relationship": "couple",
+      "text": "Show {partner} the thing closest to your front door."
+    },
+    {
+      "id": "song-of-the-day",
+      "type": "song",
+      "tone": "sweet",
+      "relationship": "couple",
+      "text": "Share a song that fits your mood right now."
+    },
+    {
+      "id": "song-for-commute",
+      "type": "song",
+      "tone": "sweet",
+      "relationship": "couple",
+      "text": "Pick a song {partner} could listen to on their way somewhere today."
+    },
+    {
+      "id": "old-favourite",
+      "type": "song",
+      "tone": "sweet",
+      "relationship": "couple",
+      "text": "Send an old song you still know every word to."
+    },
+    {
+      "id": "song-for-weather",
+      "type": "song",
+      "tone": "sweet",
+      "relationship": "couple",
+      "text": "Pick a song to match the weather where you are."
+    },
+    {
+      "id": "guilty-song",
+      "type": "song",
+      "tone": "playful",
+      "relationship": "couple",
+      "text": "Share a song you'd normally skip past in front of other people."
+    },
+    {
+      "id": "song-for-tomorrow",
+      "type": "song",
+      "tone": "sweet",
+      "relationship": "couple",
+      "text": "Pick a song for {partner}'s tomorrow morning."
+    },
+    {
+      "id": "doodle-your-day",
+      "type": "doodle",
+      "tone": "sweet",
+      "relationship": "couple",
+      "text": "Doodle your day in under a minute."
+    },
+    {
+      "id": "doodle-the-room",
+      "type": "doodle",
+      "tone": "sweet",
+      "relationship": "couple",
+      "text": "Doodle the room you're in, badly on purpose."
+    },
+    {
+      "id": "doodle-the-companion",
+      "type": "doodle",
+      "tone": "sweet",
+      "relationship": "couple",
+      "text": "Doodle {companionName}, whatever you think it looks like."
+    },
+    {
+      "id": "doodle-the-visit",
+      "type": "doodle",
+      "tone": "sweet",
+      "relationship": "couple",
+      "text": "Doodle the moment you're most looking forward to when you next meet."
+    },
+    {
+      "id": "doodle-a-face",
+      "type": "doodle",
+      "tone": "playful",
+      "relationship": "couple",
+      "text": "Doodle {partner}'s face from memory. No peeking."
+    },
+    {
+      "id": "doodle-a-map",
+      "type": "doodle",
+      "tone": "sweet",
+      "relationship": "couple",
+      "text": "Draw a tiny map from your door to the nearest good snack."
+    }
+  ]
+}

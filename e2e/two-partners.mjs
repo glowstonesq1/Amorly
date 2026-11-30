@@ -1,0 +1,106 @@
+// End-to-end: two Partners in two browser contexts (Asia/Kolkata and America/New_York)
+// against a running Worker. Usage: BASE=http://localhost:8787 node e2e/two-partners.mjs [shotsDir]
+import { createRequire } from "node:module";
+const { chromium } = createRequire(import.meta.url)("playwright"); // preinstalled globally
+import assert from "node:assert/strict";
+
+const BASE = process.env.BASE ?? "http://localhost:8787";
+const SHOTS = process.argv[2];
+const browser = await chromium.launch();
+const mk = async (tz) => {
+  const ctx = await browser.newContext({ timezoneId: tz, viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => console.error(`[${tz}] pageerror`, e.message));
+  return page;
+};
+const shot = async (p, name) => SHOTS && p.screenshot({ path: `${SHOTS}/${name}.png` });
+const step = (s) => console.log("•", s);
+
+const a = await mk("Asia/Kolkata");
+const b = await mk("America/New_York");
+
+step("A creates a Space");
+await a.goto(BASE);
+await a.getByRole("button", { name: "Start a Space" }).or(a.getByRole("link", { name: "Start a Space" })).first().click();
+await a.getByLabel("Your name").fill("Asha");
+await a.getByLabel("We're both 18 or older.").check();
+await a.getByRole("button", { name: "Create our Space" }).click();
+const codeText = await a.getByText(/[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}/).first().textContent({ timeout: 10_000 });
+const code = codeText.match(/[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}/)[0];
+await shot(a, "1-a-code");
+
+step(`B joins with ${code} (lowercase, no dash)`);
+await b.goto(BASE);
+await b.getByRole("button", { name: "I have a code" }).or(b.getByRole("link", { name: "I have a code" })).first().click();
+await b.getByLabel("Pairing Code").fill(code.replace("-", "").toLowerCase());
+await b.getByLabel("Your name").fill("Jonas");
+await b.getByLabel("We're both 18 or older.").check();
+await b.getByRole("button", { name: "Join" }).click();
+
+step("Both land on the Road; A updates live over the WebSocket");
+for (const p of [a, b]) await p.getByRole("button", { name: "Roll" }).waitFor({ timeout: 15_000 });
+await shot(b, "2-b-road");
+
+async function playTurn(p, who) {
+  await p.getByRole("button", { name: "Roll" }).click();
+  const dialog = p.locator("dialog[open]");
+  await dialog.waitFor({ timeout: 15_000 });
+  await shot(p, `3-${who}-sheet`);
+  const options = dialog.locator("button").filter({ hasNotText: /Not now|Continue|Write|Photo/ });
+  const text = dialog.locator("textarea, input[type=text]");
+  if (await text.count()) {
+    await text.first().fill(`${who} was here`);
+    await dialog.getByRole("button", { name: "Continue" }).click();
+  } else if (await dialog.getByRole("button", { name: "Continue" }).count()) {
+    await dialog.getByRole("button", { name: "Continue" }).click();
+  } else if (await dialog.getByLabel(/call your/).count()) {
+    await dialog.getByLabel(/call your/).fill("Biscuit");
+    await dialog.getByRole("button", { name: "Name them" }).click();
+  } else {
+    await options.first().click();
+  }
+  await dialog.waitFor({ state: "detached", timeout: 10_000 }).catch(() => dialog.waitFor({ state: "hidden", timeout: 5000 }));
+  await p.getByText(/next roll opens|already rolled/i).first().waitFor({ timeout: 10_000 });
+}
+step("A rolls and resolves a tile");
+await playTurn(a, "a");
+step("B rolls and resolves a tile");
+await playTurn(b, "b");
+
+step("A cannot roll again today");
+assert.equal(await a.getByRole("button", { name: "Roll" }).isEnabled().catch(() => false), false);
+
+step("Daily Moment: B's answer is locked for A until A answers");
+async function answerDaily(p, text) {
+  await p.getByRole("button", { name: "Answer" }).first().click();
+  const field = p.locator("textarea, input[type=text]").first();
+  if (await field.count()) {
+    await field.fill(text);
+    await p.getByRole("button", { name: "Send", exact: true }).click();
+    return true;
+  }
+  const choice = p.locator("[data-daily-choice], .choice button").first();
+  if (await choice.count()) { await choice.click(); return true; }
+  return false;
+}
+const bAnswered = await answerDaily(b, "Toast and a bad coffee");
+if (bAnswered) {
+  await a.getByText(/has answered\. Answer to see theirs/).waitFor({ timeout: 10_000 });
+  assert.equal(await a.getByText("Toast and a bad coffee").count(), 0, "B's answer must stay hidden from A");
+  await answerDaily(a, "Idli, standing up");
+  await a.getByText(/answer is in|Toast and a bad coffee/).first().waitFor({ timeout: 10_000 });
+  await shot(a, "4-a-reveal");
+} else {
+  console.log("  (today's prompt is not a text prompt; reveal check skipped)");
+}
+
+step("A ends the Space; B sees the neutral closed screen");
+await a.getByRole("link", { name: "Settings" }).first().click();
+await a.getByRole("button", { name: "End this Space" }).first().click();
+await a.locator("dialog[open]").getByRole("button", { name: "End this Space" }).click();
+await a.getByText("This space has closed.").waitFor({ timeout: 10_000 });
+await b.getByText("This space has closed.").waitFor({ timeout: 15_000 });
+await shot(b, "5-b-closed");
+
+await browser.close();
+console.log("✓ two-partner journey passed");

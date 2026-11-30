@@ -21,3 +21,10 @@ Smaller calls made while building. Hard-to-reverse ones are ADRs in `docs/adr/`.
 - **Engine returns results, does not throw**: `apply` returns `{ ok: true, state, entries } | { ok: false, error }` so the DO can answer clients without try/catch on expected cases (already rolled today, not your pending tile...).
 - **Workers test package**: the brief names `@cloudflare/vitest-pool-workers`; Cloudflare renamed it to `@cloudflare/vitest-plugin` (v1, Aug 2026, supports Vitest 5). Using the new name.
 - **DO class declaration**: Cloudflare now declares Durable Object classes with an `exports` map (`"storage": "sqlite"`) instead of the `migrations` array; once deployed with `exports` you cannot go back. Using `exports` from the first deploy since there is no history to preserve. New namespaces must be SQLite-backed anyway (July 2026 change), and SQLite DOs are on the Workers Free plan, so Milestone 2 needs no paid resource.
+
+## Milestones 2–4 (security audit)
+
+- **Re-invite cannot be used to take over a present Partner.** "Re-invite my partner" is the lost-phone path, so it must work without the other Device. But the audit showed either Partner could re-invite and redeem the code on their own phone, locking the other out. Now a rebind code only works if the target slot has had no activity for 12 hours. The target Partner sees "Your partner opened a re-invite for your place" with a Cancel, and either Partner can cancel. Trade-off: recovery after a lost phone waits until 12 hours after the last use of the old phone. That is acceptable for a once-in-a-while event.
+- **WebSocket auth uses a 30-second single-use ticket**, not the long-lived token in the URL, so the token never shows up in edge logs.
+- **Push endpoints are allowlisted** to the real browser push services, and every recipient gets at most one notification per 10 minutes.
+- **Blob storage stays in the Space's own SQLite** (no R2 yet, since R2 needs a billing plan): 50 MB per Space, 300 blobs per Partner, and unreferenced uploads are deleted after an hour.
