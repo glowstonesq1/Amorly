@@ -17,6 +17,7 @@ import { DailyCard } from "@/components/DailyCard";
 import { TileSheet, type TileSheetProps } from "@/components/TileSheet";
 import { PairingCard } from "@/components/PairingCard";
 import { CompanionArt } from "@/components/Icons";
+import { TogetherCard } from "@/components/TogetherCard";
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -135,10 +136,14 @@ export function RoadScreen() {
   return (
     <main className="page road-layout">
       <div className="hud">
-        <PresenceStrip who={partner} partner={view.partners[partner]} pulse={pulse} readOnly={readOnly} onThink={async () => {
+        <PresenceStrip who={partner} partner={view.partners[partner]} self={view.partners[me]} pulse={pulse} readOnly={readOnly} onThink={async () => {
           const r = await send({ type: "THINKING_OF_YOU" });
           return r.ok ? "sent" : r.error === "rate_limited" ? "rate_limited" : r.error === "queued" ? "queued" : "failed";
         }} />
+
+        <TogetherCard view={view} readOnly={readOnly} />
+
+        <DailyCard view={view} readOnly={readOnly} reduced={reduced} onSend={sendDaily} />
 
         <section className="card roll" aria-label={t("roll.region")}>
           <Die value={dieValue} tumbling={tumbling} reduced={reduced} />
@@ -169,8 +174,6 @@ export function RoadScreen() {
             </Link>
           </section>
         )}
-
-        <DailyCard view={view} readOnly={readOnly} reduced={reduced} onSend={sendDaily} />
       </div>
 
       <div className="board-col">

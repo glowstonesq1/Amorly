@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as KeepsakeRouteImport } from './routes/keepsake'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as StoryRouteImport } from './routes/story'
+import { Route as WeekRouteImport } from './routes/week'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,18 +35,25 @@ const StoryRoute = StoryRouteImport.update({
   path: '/story',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WeekRoute = WeekRouteImport.update({
+  id: '/week',
+  path: '/week',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/keepsake': typeof KeepsakeRoute
   '/settings': typeof SettingsRoute
   '/story': typeof StoryRoute
+  '/week': typeof WeekRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/keepsake': typeof KeepsakeRoute
   '/settings': typeof SettingsRoute
   '/story': typeof StoryRoute
+  '/week': typeof WeekRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +61,14 @@ export interface FileRoutesById {
   '/keepsake': typeof KeepsakeRoute
   '/settings': typeof SettingsRoute
   '/story': typeof StoryRoute
+  '/week': typeof WeekRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/keepsake' | '/settings' | '/story'
+  fullPaths: '/' | '/keepsake' | '/settings' | '/story' | '/week'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/keepsake' | '/settings' | '/story'
-  id: '__root__' | '/' | '/keepsake' | '/settings' | '/story'
+  to: '/' | '/keepsake' | '/settings' | '/story' | '/week'
+  id: '__root__' | '/' | '/keepsake' | '/settings' | '/story' | '/week'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +76,7 @@ export interface RootRouteChildren {
   KeepsakeRoute: typeof KeepsakeRoute
   SettingsRoute: typeof SettingsRoute
   StoryRoute: typeof StoryRoute
+  WeekRoute: typeof WeekRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,6 +109,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StoryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/week': {
+      id: '/week'
+      path: '/week'
+      fullPath: '/week'
+      preLoaderRoute: typeof WeekRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,6 +124,7 @@ const rootRouteChildren: RootRouteChildren = {
   KeepsakeRoute: KeepsakeRoute,
   SettingsRoute: SettingsRoute,
   StoryRoute: StoryRoute,
+  WeekRoute: WeekRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

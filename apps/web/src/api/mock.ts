@@ -1,6 +1,6 @@
 // In-memory implementation of the wire contract, for `VITE_MOCK=1`. Two Partners in one browser:
 // the dev bar switches which Device the UI is acting as. The rules come from the real engine.
-import { apply, canRoll, createRoad, dayKey, type Action, type PartnerIndex, type RoadState, type StoryEntry } from "@amorly/engine";
+import { apply, canRoll, checkWeekEdit, createRoad, dayKey, prune, replaceRange, type Action, type AvailBlock, type PartnerIndex, type RoadState, type StoryEntry } from "@amorly/engine";
 import type {
   ContentBlob,
   Credentials,
@@ -46,6 +46,9 @@ interface Space {
   names: Record<string, string>;
   done: string[];
   lastThink: [number, number];
+  week?: [AvailBlock[], AvailBlock[]];
+  visit?: SpaceView["visit"];
+  reactions?: Record<string, Partial<Record<PartnerIndex, SpaceView["daily"]["myReaction"]>>>;
 }
 
 interface DB {
@@ -141,9 +144,13 @@ function viewFor(s: Space, me: PartnerIndex): SpaceView {
       mine,
       theirs: mine ? (answers[other] ?? null) : null,
       theyAnswered: Boolean(answers[other]),
+      myReaction: (mine && answers[other] && s.reactions?.[day]?.[me]) || null,
+      theirReaction: (mine && answers[other] && s.reactions?.[day]?.[other]) || null,
     },
     pendingInvite: s.invite && s.invite.inviter === me && now() < s.invite.expiresAt ? { code: s.invite.code, expiresAt: s.invite.expiresAt } : null,
     pendingRebind: null,
+    week: [prune(s.week?.[0] ?? [], now()), prune(s.week?.[1] ?? [], now())],
+    visit: s.visit ?? null,
   };
 }
 
@@ -211,6 +218,25 @@ function intentFor(s: Space, me: PartnerIndex, intent: Intent): IntentResponse &
       const entry = s.story.find((x) => x.seq === intent.seq);
       if (!entry || entry.kind !== "tile") return err("bad_request");
       entry.answers = { ...entry.answers, [me]: intent.answer };
+      break;
+    }
+    case "SET_WEEK": {
+      const edit = checkWeekEdit(intent, t);
+      if (!edit) return err("bad_request");
+      s.week ??= [[], []];
+      s.week[me] = replaceRange(s.week[me], edit.from, edit.to, edit.blocks);
+      break;
+    }
+    case "SET_VISIT": {
+      s.visit = intent.at === null ? null : { at: intent.at, setBy: me };
+      break;
+    }
+    case "REACT": {
+      const day = dayOf(s);
+      const a = s.daily[day] ?? {};
+      if (!a[0] || !a[1]) return err("bad_request");
+      s.reactions ??= {};
+      s.reactions[day] = { ...s.reactions[day], [me]: intent.reaction };
       break;
     }
     case "DAILY_ANSWER": {

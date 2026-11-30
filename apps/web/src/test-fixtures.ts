@@ -25,9 +25,11 @@ export function makeView(over: Partial<SpaceView> = {}): SpaceView {
     companionName: null,
     canRoll: null,
     story: [],
-    daily: { day: "2026-11-30", promptId: linePrompt.id, mine: null, theirs: null, theyAnswered: false },
+    daily: { day: "2026-11-30", promptId: linePrompt.id, mine: null, theirs: null, theyAnswered: false, myReaction: null, theirReaction: null },
     pendingInvite: null,
     pendingRebind: null,
+    week: [[], []],
+    visit: null,
     ...over,
   };
 }

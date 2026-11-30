@@ -10,7 +10,7 @@ const theirs: ContentBlob = { kind: "text", text: "Cold tea and rain" };
 
 describe("Daily Moment lock and reveal", () => {
   it("keeps their answer locked until mine is in", () => {
-    const view = makeView({ daily: { day: "d", promptId: linePrompt.id, mine: null, theirs: null, theyAnswered: true } });
+    const view = makeView({ daily: { day: "d", promptId: linePrompt.id, mine: null, theirs: null, theyAnswered: true, myReaction: null, theirReaction: null } });
     render(<DailyCard view={view} {...base} />);
     expect(screen.getByText(/Answer to see theirs/)).toBeTruthy();
     expect(screen.getByTestId("daily-locked")).toBeTruthy();
@@ -25,7 +25,7 @@ describe("Daily Moment lock and reveal", () => {
   });
 
   it("shows both answers once mine is in", () => {
-    const view = makeView({ daily: { day: "d", promptId: linePrompt.id, mine: { kind: "text", text: "Mine" }, theirs, theyAnswered: true } });
+    const view = makeView({ daily: { day: "d", promptId: linePrompt.id, mine: { kind: "text", text: "Mine" }, theirs, theyAnswered: true, myReaction: null, theirReaction: null } });
     render(<DailyCard view={view} {...base} />);
     expect(screen.getByText("Cold tea and rain")).toBeTruthy();
     expect(screen.getByText("Mine")).toBeTruthy();
@@ -34,10 +34,10 @@ describe("Daily Moment lock and reveal", () => {
 
   it("reveals when their answer arrives while I am looking, and says so in text", () => {
     const mine: ContentBlob = { kind: "text", text: "Mine" };
-    const waiting = makeView({ daily: { day: "d", promptId: linePrompt.id, mine, theirs: null, theyAnswered: false } });
+    const waiting = makeView({ daily: { day: "d", promptId: linePrompt.id, mine, theirs: null, theyAnswered: false, myReaction: null, theirReaction: null } });
     const { rerender } = render(<DailyCard view={waiting} {...base} />);
     expect(screen.getByText(/Waiting for Ben/)).toBeTruthy();
-    const open = makeView({ daily: { day: "d", promptId: linePrompt.id, mine, theirs, theyAnswered: true } });
+    const open = makeView({ daily: { day: "d", promptId: linePrompt.id, mine, theirs, theyAnswered: true, myReaction: null, theirReaction: null } });
     rerender(<DailyCard view={open} {...base} />);
     expect(screen.getByText("Cold tea and rain")).toBeTruthy();
     expect(screen.getByRole("status").textContent).toMatch(/Ben's answer is in/);

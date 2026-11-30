@@ -94,6 +94,21 @@ if (bAnswered) {
   console.log("  (today's prompt is not a text prompt; reveal check skipped)");
 }
 
+step("Our Week: A marks a free evening; B sees it in New York time");
+await a.getByRole("link", { name: "Week", exact: true }).click();
+await a.getByRole("button", { name: "Free evening" }).click();
+await b.getByRole("link", { name: "Week", exact: true }).click();
+await b.locator('.cell.theirs[data-top="free"], .cell.theirs[data-bottom="free"]').first().waitFor({ timeout: 10_000 });
+await shot(b, "5-b-week");
+
+step("Next visit: B sets it, A sees the countdown");
+await b.getByRole("link", { name: "Today", exact: true }).click();
+await b.getByRole("button", { name: "Set the day" }).click();
+await b.getByLabel("The day you're together").fill(new Date(Date.now() + 12 * 864e5).toISOString().slice(0, 10));
+await b.getByRole("button", { name: "Save" }).click();
+await a.getByRole("link", { name: "Today", exact: true }).click();
+await a.locator(".countdown-n").waitFor({ timeout: 10_000 });
+
 step("A ends the Space; B sees the neutral closed screen");
 await a.getByRole("link", { name: "Settings" }).first().click();
 await a.getByRole("button", { name: "End this Space" }).first().click();
