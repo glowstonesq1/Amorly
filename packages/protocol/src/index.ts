@@ -1,7 +1,7 @@
 // The wire contract between the PWA and the Worker. Both sides import these types;
 // nothing here runs. Change this file first, then both sides.
-import type { AvailBlock, CompanionKind, PartnerIndex, RoadError, RoadState, StoryEntry, Tone } from "@amorly/engine";
-export type { AvailBlock, Availability } from "@amorly/engine";
+import type { ArcadeGameType, ArcadeView, AvailBlock, CompanionKind, PartnerIndex, RoadError, RoadState, StoryEntry, Tone } from "@amorly/engine";
+export type { ArcadeGameType, ArcadeStatus, ArcadeView, AvailBlock, Availability, HuntGame, TriviaGame, TriviaPick } from "@amorly/engine";
 
 export type Duration = 7 | 30 | 90 | null; // days; null = open-ended
 
@@ -113,54 +113,7 @@ export interface RollAllowance {
   bonuses: ("daily" | "postcard" | "arcade")[];
 }
 
-// ---------- Arcade ----------
-
-export type ArcadeGameType = "hunt" | "trivia";
-/** From my side: my move is due, I've played and wait for my Partner, or the round is revealed. */
-export type ArcadeStatus = "your_turn" | "waiting" | "done";
-
-/** Common shape of every Arcade game. */
-export interface ArcadeGameBase {
-  type: ArcadeGameType;
-  round: number; // 1-based, both Partners always on the same round
-  promptId: string; // hunt prompt or trivia question id from the pack
-  status: ArcadeStatus;
-  theyPlayed: boolean;
-  lastPlayed: number | null; // when either Partner last moved
-  doneAt: number | null; // when the second Partner finished this round
-  /**
-   * Rounds the two of them have completed, ever. Deliberately NOT a streak: it never resets and nothing is
-   * lost by skipping a day (see docs/decisions.md, "Arcade").
-   */
-  together: number;
-}
-
-/** Moment Hunter: both answer a photo prompt; neither sees the other's photo until both have. */
-export interface HuntGame extends ArcadeGameBase {
-  type: "hunt";
-  mine: string | null; // my photo blobId this round
-  theirs: string | null; // only once status is "done"
-}
-
-/** My answer about myself and my guess about my Partner, as option indexes 0..3. */
-export interface TriviaPick {
-  self: number;
-  guess: number;
-}
-
-/** Couple's Trivia: each picks their own answer and guesses the other's; revealed together. */
-export interface TriviaGame extends ArcadeGameBase {
-  type: "trivia";
-  mine: TriviaPick | null;
-  theirs: TriviaPick | null; // only once status is "done"
-  iGotRight: number; // rounds where my guess matched their answer, ever
-  theyGotRight: number;
-}
-
-export interface ArcadeView {
-  hunt: HuntGame;
-  trivia: TriviaGame;
-}
+// ---------- Arcade (rules and types live in the engine) ----------
 
 /** The next time the two of them are together in person. Either Partner may set or clear it. */
 export interface Visit {

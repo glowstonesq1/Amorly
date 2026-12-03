@@ -1,10 +1,57 @@
-// Arcade rules, pure. The Space DO stores one Round per game (kv `arcade:<game>`) and calls these.
+// Arcade rules, pure. The Space DO stores one Round per game (kv `arcade:<game>`) and calls these;
+// the web mock calls the same functions.
 // Shared shape: both Partners answer the same prompt; nothing of the other's answer is visible until
 // both have; then either may start the next round. `together` counts completed rounds and never resets.
-import type { PartnerIndex } from "@amorly/engine";
-import type { ArcadeGameType, ArcadeStatus, HuntGame, TriviaGame, TriviaPick } from "@amorly/protocol";
+import type { PartnerIndex } from "./types";
 
 type Slot = PartnerIndex;
+
+export type ArcadeGameType = "hunt" | "trivia";
+/** From my side: my move is due, I've played and wait for my Partner, or the round is revealed. */
+export type ArcadeStatus = "your_turn" | "waiting" | "done";
+
+/** Common shape of every Arcade game, as one Partner sees it. */
+export interface ArcadeGameBase {
+  type: ArcadeGameType;
+  round: number; // 1-based, both Partners always on the same round
+  promptId: string; // hunt prompt or trivia question id from the pack; "" if the pack has none
+  status: ArcadeStatus;
+  theyPlayed: boolean;
+  lastPlayed: number | null; // when either Partner last moved
+  doneAt: number | null; // when the second Partner finished this round
+  /**
+   * Rounds the two of them have completed, ever. Deliberately NOT a streak: it never resets and nothing is
+   * lost by skipping a day (see docs/decisions.md, "Arcade").
+   */
+  together: number;
+}
+
+/** Moment Hunter: both answer a photo prompt; neither sees the other's photo until both have. */
+export interface HuntGame extends ArcadeGameBase {
+  type: "hunt";
+  mine: string | null; // my photo blobId this round
+  theirs: string | null; // only once status is "done"
+}
+
+/** My answer about myself and my guess about my Partner, as option indexes 0..3. */
+export interface TriviaPick {
+  self: number;
+  guess: number;
+}
+
+/** Couple's Trivia: each picks their own answer and guesses the other's; revealed together. */
+export interface TriviaGame extends ArcadeGameBase {
+  type: "trivia";
+  mine: TriviaPick | null;
+  theirs: TriviaPick | null; // only once status is "done"
+  iGotRight: number; // rounds where my guess matched their answer, ever
+  theyGotRight: number;
+}
+
+export interface ArcadeView {
+  hunt: HuntGame;
+  trivia: TriviaGame;
+}
 const other = (s: Slot): Slot => (s === 0 ? 1 : 0);
 
 export interface Round<A> {
