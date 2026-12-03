@@ -1,5 +1,14 @@
 import { DurableObject } from "cloudflare:workers";
 import {
+  answer,
+  answerTrivia,
+  firstHunt,
+  firstTrivia,
+  huntView,
+  nextRound,
+  triviaView,
+  type HuntRound,
+  type TriviaRound,
   apply,
   canRoll,
   checkWeekEdit,
@@ -43,6 +52,7 @@ import type {
 } from "@amorly/protocol";
 import { PHOTO_EXPIRE_MS, PHOTO_FADE_MS, POSTCARD_TEXT_MAX } from "@amorly/protocol";
 import type { AppEnv } from "./env";
+import { imageType } from "./image";
 import { content, pack, packRef } from "./pack";
 import { formatCode, hashCode, newCode, pairingStub } from "./pairing";
 import { parseSubscription, sendPush, type StoredSubscription } from "./push";
@@ -68,7 +78,11 @@ const TEST_ALARM_PARK_MS = 6 * HOUR;
 const UNREFERENCED = `kind='webp'
   AND NOT EXISTS (SELECT 1 FROM postcards p WHERE p.json LIKE '%' || blobs.id || '%')
   AND NOT EXISTS (SELECT 1 FROM answers a WHERE a.json LIKE '%' || blobs.id || '%')
-  AND NOT EXISTS (SELECT 1 FROM daily d WHERE d.json LIKE '%' || blobs.id || '%')`;
+  AND NOT EXISTS (SELECT 1 FROM daily d WHERE d.json LIKE '%' || blobs.id || '%')
+  AND NOT EXISTS (SELECT 1 FROM kv WHERE kv.k LIKE 'arcade:%' AND kv.v LIKE '%' || blobs.id || '%')`;
+
+const HUNT_IDS = pack.hunts.map((h) => h.id);
+const TRIVIA_IDS = pack.trivia.map((q) => q.id);
 
 type Slot = PartnerIndex;
 const other = (s: Slot): Slot => (s === 0 ? 1 : 0);
@@ -139,11 +153,6 @@ interface StoredCard extends StoredItem {
 }
 const photoDue = (p: StoredPhoto, at: number) => (p.openedAt !== null ? p.openedAt + PHOTO_FADE_MS : at + PHOTO_EXPIRE_MS);
 
-function isWebp(b: Uint8Array): boolean {
-  if (b.length < 12) return false;
-  const tag = (o: number) => String.fromCharCode(b[o]!, b[o + 1]!, b[o + 2]!, b[o + 3]!);
-  return tag(0) === "RIFF" && tag(8) === "WEBP";
-}
 
 export class SpaceDO extends DurableObject<AppEnv> {
   private ready = false;
@@ -458,7 +467,17 @@ export class SpaceDO extends DurableObject<AppEnv> {
       visit: this.getKv<Visit>("visit"),
       postcards: this.cards().map((c) => this.cardView(c, slot)),
       rolls: this.allowance(slot, road, now),
+      arcade: { hunt: huntView(this.hunt(m), slot), trivia: triviaView(this.trivia(m), slot) },
     };
+  }
+
+  // ---------- arcade ----------
+
+  private hunt(m: Meta): HuntRound {
+    return this.getKv<HuntRound>("arcade:hunt") ?? firstHunt(m.seed, HUNT_IDS);
+  }
+  private trivia(m: Meta): TriviaRound {
+    return this.getKv<TriviaRound>("arcade:trivia") ?? firstTrivia(m.seed, TRIVIA_IDS);
   }
 
   // ---------- postcards ----------
@@ -543,6 +562,9 @@ export class SpaceDO extends DurableObject<AppEnv> {
     const today = dayKey(now, tz);
     const replied = this.cards().some((c) => c.from !== slot && c.replies.some((r) => r.from === slot && dayKey(r.at, tz) === today));
     if (replied) bonuses.push("postcard");
+    // One Arcade bonus a day, however many rounds: a reward for meeting, not for grinding.
+    const done = [this.hunt(m).doneAt, this.trivia(m).doneAt].some((t) => t !== null && dayKey(t, tz) === today);
+    if (done) bonuses.push("arcade");
     const used = rollsToday(road, slot, now);
     return { used: Number.isFinite(used) ? used : 1, allowed: 1 + bonuses.length, bonuses };
   }
@@ -576,6 +598,9 @@ export class SpaceDO extends DurableObject<AppEnv> {
       case "REPLY":
       case "OPEN_PHOTO":
       case "REACT_POST":
+      case "HUNT_ANSWER":
+      case "TRIVIA_ANSWER":
+      case "ARCADE_NEXT":
         return raw as unknown as IntentX; // field-level checks happen in the handlers
       default:
         return null;
@@ -845,6 +870,47 @@ export class SpaceDO extends DurableObject<AppEnv> {
         return { ok: true, notify: false };
       }
 
+      case "HUNT_ANSWER": {
+        const blobId = intent.blobId;
+        if (typeof blobId !== "string" || !/^[0-9a-f]{32}$/.test(blobId)) return fail("bad_request");
+        // Only a fresh photo this Partner uploaded, not one already used anywhere else.
+        if (!this.sql(`SELECT 1 FROM blobs WHERE id=? AND slot=? AND ${UNREFERENCED}`, blobId, slot).toArray().length) return fail("bad_request");
+        const next = answer(this.hunt(m), slot, { blobId }, now);
+        if (!next) return fail("bad_request");
+        this.setKv("arcade:hunt", next);
+        return { ok: true };
+      }
+
+      case "TRIVIA_ANSWER": {
+        if (typeof intent.self !== "number" || typeof intent.guess !== "number") return fail("bad_request");
+        const next = answerTrivia(this.trivia(m), slot, { self: intent.self, guess: intent.guess }, now);
+        if (!next) return fail("bad_request");
+        this.setKv("arcade:trivia", next);
+        return { ok: true };
+      }
+
+      case "ARCADE_NEXT": {
+        if (typeof intent.round !== "number") return fail("bad_request");
+        if (intent.game === "hunt") {
+          const cur = this.hunt(m);
+          const next = nextRound(cur, intent.round, m.seed, "hunt", HUNT_IDS);
+          if (!next) return fail("bad_request");
+          if (next !== "same") {
+            this.setKv("arcade:hunt", next);
+            // Last round's photos go now, not at the next gc.
+            for (const a of [cur.answers[0], cur.answers[1]]) if (a) this.sql("DELETE FROM blobs WHERE id=?", a.blobId);
+          }
+          return { ok: true, notify: false };
+        }
+        if (intent.game === "trivia") {
+          const next = nextRound(this.trivia(m), intent.round, m.seed, "trivia", TRIVIA_IDS);
+          if (!next) return fail("bad_request");
+          if (next !== "same") this.setKv("arcade:trivia", next);
+          return { ok: true, notify: false };
+        }
+        return fail("bad_request");
+      }
+
       case "KEEP_GOING": {
         if (m.duration === null || m.expiresAt === null) return fail("bad_request");
         if (m.keepGoing.includes(slot)) return { ok: true, notify: false, broadcast: false };
@@ -1007,7 +1073,7 @@ export class SpaceDO extends DurableObject<AppEnv> {
     if (m.status === "grace") return fail("read_only");
     if (m.status === "waiting") return fail("not_ready");
     if (bytes.byteLength === 0 || bytes.byteLength > MAX_BLOB_BYTES) return fail("bad_request");
-    if (!isWebp(new Uint8Array(bytes, 0, Math.min(12, bytes.byteLength)))) return fail("bad_request");
+    if (!imageType(new Uint8Array(bytes, 0, Math.min(12, bytes.byteLength)))) return fail("bad_request");
     this.gcBlobs();
     const count = this.sql("SELECT COUNT(*) AS c FROM blobs WHERE kind='webp' AND slot=?", slot).one().c as number;
     const total = this.sql("SELECT COALESCE(SUM(length(bytes)), 0) AS n FROM blobs WHERE kind='webp'").one().n as number;

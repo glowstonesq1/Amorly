@@ -169,5 +169,7 @@
     { "id": "breakfast-honestly", "type": "line", "tone": "sweet", "relationship": "couple", "text": "What did you have for breakfast? Honestly." },
     { "id": "window-or-aisle", "type": "this-or-that", "tone": "sweet", "relationship": "couple", "text": "On the next trip to see {partner}:", "choices": ["Window seat", "Aisle seat"] },
     { "id": "where-you-are", "type": "photo", "tone": "sweet", "relationship": "couple", "text": "Show {partner} where you're sitting right now." }
-  ]
+  ],
+  "hunts": [{"id": "workspace", "text": "Show me where you're sitting right now."}, {"id": "window", "text": "What's outside your nearest window?"}, {"id": "cup", "text": "Whatever you're drinking right now."}, {"id": "shoes", "text": "The shoes you wore today."}, {"id": "sky", "text": "Point your camera at the sky."}, {"id": "tiny-good", "text": "Something small that made today better."}],
+  "trivia": [{"id": "unwind", "text": "Best way to unwind after a long day", "options": ["A long shower", "Music, loud", "Scrolling in bed", "Talking it out"]}, {"id": "comfort-food", "text": "Comfort food that always works", "options": ["Something cheesy", "Something spicy", "Something sweet", "Mum's cooking"]}, {"id": "morning", "text": "First thing in the morning", "options": ["Phone, straight away", "Coffee or tea before words", "Snooze, then snooze again", "Up and moving"]}, {"id": "superpower", "text": "Superpower they'd pick", "options": ["Teleporting", "Reading minds", "Freezing time", "Flying"]}]
 }

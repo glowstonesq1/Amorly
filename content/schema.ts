@@ -72,6 +72,15 @@ export const DailyPrompt = z
     path: ["choices"],
   });
 
+/** Moment Hunter: a gentle photo prompt both Partners answer with a picture. */
+export const HuntPrompt = z.object({ id, text }).strict();
+
+/**
+ * Couple's Trivia: one question, four answers. Each Partner picks their own answer and guesses the
+ * other's. Written so it reads about either Partner ("Best way to unwind after a long day").
+ */
+export const TriviaQuestion = z.object({ id, text, options: z.tuple([text, text, text, text]) }).strict();
+
 export const Pack = z
   .object({
     id,
@@ -82,6 +91,8 @@ export const Pack = z
     endings: z.array(Ending).min(1),
     companionBeats: z.array(CompanionBeat).min(2),
     daily: z.array(DailyPrompt),
+    hunts: z.array(HuntPrompt).default([]),
+    trivia: z.array(TriviaQuestion).default([]),
   })
   .strict();
 
@@ -90,4 +101,6 @@ export type Tile = z.infer<typeof Tile>;
 export type Ending = z.infer<typeof Ending>;
 export type CompanionBeat = z.infer<typeof CompanionBeat>;
 export type DailyPrompt = z.infer<typeof DailyPrompt>;
+export type HuntPrompt = z.infer<typeof HuntPrompt>;
+export type TriviaQuestion = z.infer<typeof TriviaQuestion>;
 export type Token = (typeof TOKENS)[number];

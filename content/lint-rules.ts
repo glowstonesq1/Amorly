@@ -116,6 +116,18 @@ export function lintPack(pack: Pack): Issue[] {
     for (const c of d.choices ?? []) check(issues, `${where} choice`, c, LIMITS.option);
   }
 
+  for (const h of pack.hunts) {
+    unique(`hunt ${h.id}`, h.id);
+    check(issues, `hunt ${h.id}`, h.text, LIMITS.daily);
+  }
+  for (const q of pack.trivia) {
+    const where = `trivia ${q.id}`;
+    unique(where, q.id);
+    check(issues, where, q.text, LIMITS.daily);
+    for (const o of q.options) check(issues, `${where} option`, o, LIMITS.option);
+    if (new Set(q.options.map((o) => o.toLowerCase())).size !== 4) issues.push({ where, message: "the four options must differ" });
+  }
+
   // Sweet Spaces only see sweet Tiles, so each kind needs an unconditional sweet Tile.
   for (const kind of ["choice", "moment", "milestone"] as const) {
     if (!pack.tiles.some((t) => t.kind === kind && t.tone === "sweet" && unconditional(t.requires))) {

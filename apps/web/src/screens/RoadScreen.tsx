@@ -1,6 +1,5 @@
 import { useCallback, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import type { ContentBlob } from "@amorly/protocol";
 import { endingById, render } from "@/content";
 import { t } from "@/i18n";
 import { send, useApp } from "@/state/store";
@@ -11,18 +10,14 @@ import { ctxFor, isReadOnly, nameOf, other } from "@/lib/view";
 import { detectTimezone, nextRollLabel } from "@/lib/time";
 import { Board } from "@/components/Board";
 import { Die } from "@/components/Die";
-import { PresenceStrip } from "@/components/PresenceStrip";
 import { BondMeter } from "@/components/BondMeter";
-import { DailyCard } from "@/components/DailyCard";
 import { TileSheet, type TileSheetProps } from "@/components/TileSheet";
 import { PairingCard } from "@/components/PairingCard";
 import { CompanionArt } from "@/components/Icons";
-import { TogetherCard } from "@/components/TogetherCard";
-import { PostcardsSection } from "@/components/Postcards";
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-function Waiting() {
+export function Waiting() {
   const view = useApp((s) => s.view)!;
   const invite = useApp((s) => s.invite);
   return (
@@ -41,9 +36,9 @@ function Waiting() {
   );
 }
 
+/** The Road board: the long game. Rolls are earned on Today (the Arcade) and spent here. */
 export function RoadScreen() {
   const view = useApp((s) => s.view);
-  const pulse = useApp((s) => s.pulse);
   const reduced = useReducedMotion();
   const now = useNow(30_000);
 
@@ -99,17 +94,6 @@ export function RoadScreen() {
     return r;
   };
 
-  async function sendDaily(answer: ContentBlob): Promise<boolean> {
-    const r = await send({ type: "DAILY_ANSWER", answer });
-    if (r.ok) return true;
-    if (r.error === "queued") {
-      toast(t("sheet.queued"));
-      return true;
-    }
-    toast(r.error === "read_only" ? t("error.read_only") : t("error.generic"));
-    return false;
-  }
-
   const ending = view.road.ending ? endingById(view.road.ending) : null;
   const err = view.canRoll;
   const mineFinished = parts[me].finished;
@@ -125,7 +109,8 @@ export function RoadScreen() {
       </button>
     );
   } else if (err === "already_rolled_today") {
-    const earn = !view.rolls.bonuses.includes("daily") ? t("roll.earnDaily") : !view.rolls.bonuses.includes("postcard") ? t("roll.earnPostcard", { name: theirName }) : null;
+    const b = view.rolls.bonuses;
+    const earn = !b.includes("daily") ? t("roll.earnDaily") : !b.includes("arcade") ? t("dice.earnArcade") : !b.includes("postcard") ? t("roll.earnPostcard", { name: theirName }) : null;
     rollUi = (
       <>
         <p className="roll-status">{t("roll.next", { time: nextRollLabel(now, myTz) })}</p>
@@ -139,7 +124,7 @@ export function RoadScreen() {
         <button type="button" className="btn btn-primary roll-btn" onClick={() => void roll()} disabled={tumbling || err !== null}>
           {tumbling ? t("roll.rolling") : t("roll.button")}
         </button>
-        {bonus && <p className="small roll-earn" data-bonus>{bonus === "daily" ? t("roll.bonusDaily") : t("roll.bonusPostcard", { name: theirName })}</p>}
+        {bonus && <p className="small roll-earn" data-bonus>{bonus === "daily" ? t("roll.bonusDaily") : bonus === "arcade" ? t("roll.bonusArcade") : t("roll.bonusPostcard", { name: theirName })}</p>}
       </>
     );
   }
@@ -147,16 +132,9 @@ export function RoadScreen() {
   return (
     <main className="page road-layout">
       <div className="hud">
-        <PresenceStrip who={partner} partner={view.partners[partner]} self={view.partners[me]} pulse={pulse} readOnly={readOnly} onThink={async () => {
-          const r = await send({ type: "THINKING_OF_YOU" });
-          return r.ok ? "sent" : r.error === "rate_limited" ? "rate_limited" : r.error === "queued" ? "queued" : "failed";
-        }} />
-
-        <TogetherCard view={view} readOnly={readOnly} />
-
-        <DailyCard view={view} readOnly={readOnly} reduced={reduced} onSend={sendDaily} />
-
-        <PostcardsSection view={view} readOnly={readOnly} limit={3} />
+        <Link to="/" className="link-btn board-back">
+          ← {t("board.back")}
+        </Link>
 
         <section className="card roll" aria-label={t("roll.region")}>
           <Die value={dieValue} tumbling={tumbling} reduced={reduced} />

@@ -1,4 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { RoadScreen } from "@/screens/RoadScreen";
+import { ArcadeDashboard } from "@/screens/ArcadeDashboard";
 
-export const Route = createFileRoute("/")({ component: RoadScreen });
+export const Route = createFileRoute("/")({ component: ArcadeDashboard });

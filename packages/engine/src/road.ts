@@ -97,7 +97,7 @@ function toneFits(spaceTone: Tone, tileTone: Tone): boolean {
 }
 
 /** Can this Partner roll right now? Useful for UI; `apply` enforces the same rule. */
-export const MAX_ROLLS_PER_DAY = 3;
+export const MAX_ROLLS_PER_DAY = 4; // 1 daily + up to 3 bonuses (Daily Moment, Postcard reply, Arcade)
 
 /** Rolls already taken in the Partner's current Day. */
 export function rollsToday(state: RoadState, partner: PartnerIndex, now: number): number {

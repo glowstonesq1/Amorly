@@ -37,8 +37,13 @@ await b.getByLabel("Your name").fill("Jonas");
 await b.getByLabel("We're both 18 or older.").check();
 await b.getByRole("button", { name: "Join" }).click();
 
-step("Both land on the Road; A updates live over the WebSocket");
-for (const p of [a, b]) await p.getByRole("button", { name: "Roll" }).waitFor({ timeout: 15_000 });
+step("Both land on Today (the Arcade), then open the Road board");
+for (const p of [a, b]) await p.getByRole("button", { name: /Moment Hunter/ }).waitFor({ timeout: 15_000 });
+await shot(b, "2-b-arcade");
+for (const p of [a, b]) {
+  await p.getByRole("link", { name: /The Road/ }).click();
+  await p.getByRole("button", { name: "Roll" }).waitFor({ timeout: 15_000 });
+}
 await shot(b, "2-b-road");
 
 async function playTurn(p, who) {
@@ -69,6 +74,39 @@ await playTurn(b, "b");
 
 step("A cannot roll again today");
 assert.equal(await a.getByRole("button", { name: "Roll" }).isEnabled().catch(() => false), false);
+
+for (const p of [a, b]) await p.getByRole("link", { name: "Today", exact: true }).click();
+
+step("Couple's Trivia: picks stay hidden until both play, then both see the reveal");
+async function playTrivia(p, self, guess) {
+  await p.getByRole("button", { name: /Couple's Trivia/ }).click();
+  await p.locator(".trivia-set").nth(0).locator(".trivia-opt").nth(self).click();
+  await p.locator(".trivia-set").nth(1).locator(".trivia-opt").nth(guess).click();
+  await p.getByRole("button", { name: "Lock it in" }).click();
+}
+await playTrivia(a, 0, 1);
+await a.getByText(/Waiting for them/).waitFor({ timeout: 10_000 });
+await playTrivia(b, 1, 0);
+for (const p of [a, b]) await p.getByText("Connection complete").first().waitFor({ timeout: 10_000 });
+await a.getByText("You read Jonas right.").waitFor({ timeout: 10_000 });
+await shot(a, "4-a-trivia");
+step("Finishing a round together unlocks a bonus roll");
+await a.getByRole("link", { name: /The Road/ }).getByText("A roll is ready").waitFor({ timeout: 10_000 });
+
+step("Moment Hunter: a real photo goes through compression and upload; B's stays sealed until A sends");
+async function hunt(p) {
+  const card = p.locator('.game-card[data-game="hunt"]');
+  if (!(await card.getAttribute("data-open"))) await p.getByRole("button", { name: /Moment Hunter/ }).click();
+  const png = await p.screenshot(); // any real image will do
+  await card.locator('input[type=file]:not([capture])').setInputFiles({ name: "moment.png", mimeType: "image/png", buffer: png });
+  await card.getByRole("button", { name: "Send my photo" }).waitFor();
+  await card.getByRole("button", { name: "Send my photo" }).and(card.locator(":enabled")).click({ timeout: 15_000 });
+}
+await hunt(b);
+await a.getByRole("button", { name: /Moment Hunter/ }).getByText("Jonas played").waitFor({ timeout: 10_000 });
+await hunt(a);
+for (const p of [a, b]) await p.locator('.game-card[data-game="hunt"] .hunt-pair img').nth(1).waitFor({ timeout: 15_000 });
+await shot(a, "4-a-hunt");
 
 step("Daily Moment: B's answer is locked for A until A answers");
 async function answerDaily(p, text) {

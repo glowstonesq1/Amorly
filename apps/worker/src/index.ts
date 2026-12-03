@@ -1,6 +1,7 @@
 import type { ApiError, ApiErrorCode, CreateSpaceResponse, JoinResponse } from "@amorly/protocol";
 import type { PartnerIndex } from "@amorly/engine";
 import type { AppEnv } from "./env";
+import { imageType } from "./image";
 import { hashCode, normaliseCode, pairingStub } from "./pairing";
 import { checkGlobalPair, checkLimit } from "./ratelimit";
 import type { WsTicketResponse } from "./wire";
@@ -199,7 +200,7 @@ async function route(request: Request, env: AppEnv): Promise<Response> {
       const bytes = await stub.getBlob(blob[1]!);
       if (!bytes) return error("bad_request", 404);
       return new Response(bytes, {
-        headers: { "content-type": "image/webp", "cache-control": "private, no-store", "x-content-type-options": "nosniff" },
+        headers: { "content-type": imageType(new Uint8Array(bytes, 0, Math.min(12, bytes.byteLength))) ?? "application/octet-stream", "cache-control": "private, no-store", "x-content-type-options": "nosniff" },
       });
     }
 

@@ -5,9 +5,9 @@
 // (pack validation), which is ~50 KB gzip the browser never needs. A test keeps the two identical.
 import raw from "@pack";
 import type { CompanionKind, RoadContent } from "@amorly/engine";
-import type { CompanionBeat, DailyPrompt, Ending, Pack, Tile } from "@amorly/content";
+import type { CompanionBeat, DailyPrompt, Ending, HuntPrompt, Pack, Tile, TriviaQuestion } from "@amorly/content";
 
-export type { CompanionBeat, DailyPrompt, Ending, Pack, Tile };
+export type { CompanionBeat, DailyPrompt, Ending, HuntPrompt, Pack, Tile, TriviaQuestion };
 
 export const pack = raw as Pack;
 export const packRef = `${pack.id}@${pack.version}`;
@@ -55,6 +55,10 @@ const promptsById = new Map(pack.daily.map((d) => [d.id, d]));
 export const tileById = (id: string): Tile | undefined => tilesById.get(id);
 export const endingById = (id: string): Ending | undefined => endingsById.get(id);
 export const promptById = (id: string): DailyPrompt | undefined => promptsById.get(id);
+export const huntIds = (pack.hunts ?? []).map((h) => h.id);
+export const triviaIds = (pack.trivia ?? []).map((q) => q.id);
+export const huntById = (id: string): HuntPrompt | undefined => pack.hunts?.find((h) => h.id === id);
+export const triviaById = (id: string): TriviaQuestion | undefined => pack.trivia?.find((q) => q.id === id);
 
 /** The beat for a Companion stage; later stages fall back to the highest one the pack has. */
 export function beatForStage(stage: number): CompanionBeat | undefined {

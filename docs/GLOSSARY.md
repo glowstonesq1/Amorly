@@ -98,4 +98,9 @@ _Avoid_: leaving, breaking up, deleting account.
 - **Visit**: the one shared date when the Partners are next together in person; drives the "Next together" countdown.
 - **Reaction**: a one-tap response to the other Partner's revealed Daily Moment answer.
 - **Postcard**: a question, note or photo from one Partner, with replies going back and forth. Photos on Postcards fade.
-- **Bonus Roll**: an extra Roll in a Day, earned by connecting (both answered the Daily Moment; you wrote back to a Postcard). At most three Rolls a Day.
+- **Bonus Roll**: an extra Roll in a Day, earned by connecting (both answered the Daily Moment; you wrote back to a Postcard; you finished an Arcade round together). At most four Rolls a Day.
+
+- **Arcade**: the Today screen as a set of small two-player games. Each round reveals only when both Partners have played.
+- **Moment Hunter**: an Arcade game where both Partners answer a photo prompt.
+- **Couple's Trivia**: an Arcade game where each Partner picks their own answer to a question and guesses the other's.
+- **Round**: one play of an Arcade game. It is the same prompt for both, finishes when both have answered, and is never lost by waiting.

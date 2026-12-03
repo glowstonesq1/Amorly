@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ContentBlob } from "@amorly/protocol";
 import { api, NetworkError } from "@/api";
 import { getState } from "@/state/store";
-import { compressPhoto, encodeCanvas } from "@/lib/image";
+import { compressPhoto, encodeCanvas, photoErrorKey } from "@/lib/image";
 import { t } from "@/i18n";
 import { CameraGlyph, PenGlyph } from "./Icons";
 
@@ -27,6 +27,7 @@ async function upload(blob: Blob): Promise<string> {
 function PhotoInput({ onChange, disabled, idPrefix }: Pick<Props, "onChange" | "disabled" | "idPrefix">) {
   const [preview, setPreview] = useState<string | null>(null);
   const [state, setState] = useState<"idle" | "working" | "error" | "offline">("idle");
+  const [errKey, setErrKey] = useState<ReturnType<typeof photoErrorKey>>("photo.errGeneric");
   const cam = useRef<HTMLInputElement>(null);
   const lib = useRef<HTMLInputElement>(null);
 
@@ -43,6 +44,7 @@ function PhotoInput({ onChange, disabled, idPrefix }: Pick<Props, "onChange" | "
       onChange({ kind: "photo", blobId });
       setState("idle");
     } catch (e) {
+      setErrKey(photoErrorKey(e));
       setState(e instanceof NetworkError ? "offline" : "error");
     }
   }
@@ -61,7 +63,7 @@ function PhotoInput({ onChange, disabled, idPrefix }: Pick<Props, "onChange" | "
       <input ref={cam} id={`${idPrefix}-cam`} className="sr-only" type="file" accept="image/*" capture="environment" tabIndex={-1} aria-label={t("answer.takePhoto")} onChange={(e) => void pick(e.target.files?.[0])} />
       <input ref={lib} id={`${idPrefix}-lib`} className="sr-only" type="file" accept="image/*" tabIndex={-1} aria-label={t("answer.choosePhoto")} onChange={(e) => void pick(e.target.files?.[0])} />
       <p className="small muted" role="status">
-        {state === "working" ? t("answer.photoWorking") : state === "error" ? t("answer.photoError") : state === "offline" ? t("answer.photoOffline") : t("answer.photoHint")}
+        {state === "working" ? t("answer.photoWorking") : state === "error" ? t(errKey) : state === "offline" ? t("answer.photoOffline") : t("answer.photoHint")}
       </p>
     </div>
   );
@@ -170,7 +172,7 @@ function Doodle({ onChange, disabled }: Pick<Props, "onChange" | "disabled">) {
         </button>
       </div>
       <p className="small muted" role="status">
-        {state === "working" ? t("answer.photoWorking") : state === "error" ? t("answer.photoError") : ""}
+        {state === "working" ? t("answer.photoWorking") : state === "error" ? t("photo.errGeneric") : ""}
       </p>
     </div>
   );

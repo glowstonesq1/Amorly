@@ -1,6 +1,6 @@
-import { createRoad } from "@amorly/engine";
+import { createRoad, firstHunt, firstTrivia, huntView, triviaView } from "@amorly/engine";
 import type { SpaceView } from "@amorly/protocol";
-import { pack, packRef } from "@/content";
+import { huntIds, pack, packRef, triviaIds } from "@/content";
 
 export const linePrompt = pack.daily.find((d) => d.type === "line")!;
 
@@ -32,6 +32,7 @@ export function makeView(over: Partial<SpaceView> = {}): SpaceView {
     visit: null,
     postcards: [],
     rolls: { used: 0, allowed: 1, bonuses: [] },
+    arcade: { hunt: huntView(firstHunt(7, huntIds), 0), trivia: triviaView(firstTrivia(7, triviaIds), 0) },
     ...over,
   };
 }

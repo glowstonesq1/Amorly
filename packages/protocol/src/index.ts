@@ -1,7 +1,7 @@
 // The wire contract between the PWA and the Worker. Both sides import these types;
 // nothing here runs. Change this file first, then both sides.
-import type { AvailBlock, CompanionKind, PartnerIndex, RoadError, RoadState, StoryEntry, Tone } from "@amorly/engine";
-export type { AvailBlock, Availability } from "@amorly/engine";
+import type { ArcadeGameType, ArcadeView, AvailBlock, CompanionKind, PartnerIndex, RoadError, RoadState, StoryEntry, Tone } from "@amorly/engine";
+export type { ArcadeGameType, ArcadeStatus, ArcadeView, AvailBlock, Availability, HuntGame, TriviaGame, TriviaPick } from "@amorly/engine";
 
 export type Duration = 7 | 30 | 90 | null; // days; null = open-ended
 
@@ -109,9 +109,11 @@ export interface Postcard extends PostItem {
 /** How many Rolls I have today and why. Bonus Rolls come from connecting, never from grinding. */
 export interface RollAllowance {
   used: number;
-  allowed: number; // 1 + bonuses, at most 3
-  bonuses: ("daily" | "postcard")[];
+  allowed: number; // 1 + bonuses, at most MAX_ROLLS_PER_DAY
+  bonuses: ("daily" | "postcard" | "arcade")[];
 }
+
+// ---------- Arcade (rules and types live in the engine) ----------
 
 /** The next time the two of them are together in person. Either Partner may set or clear it. */
 export interface Visit {
@@ -145,6 +147,7 @@ export interface SpaceView {
   visit: Visit | null;
   postcards: Postcard[]; // newest first
   rolls: RollAllowance;
+  arcade: ArcadeView;
 }
 
 // ---------- Intents (POST /api/space/intent) ----------
@@ -169,6 +172,9 @@ export type Intent = { id: string } & (
   | { type: "REPLY"; postcard: string; text?: string; blobId?: string }
   | { type: "OPEN_PHOTO"; item: string } // recipient opens a sealed photo; it fades PHOTO_FADE_MS later
   | { type: "REACT_POST"; postcard: string; reaction: Reaction }
+  | { type: "HUNT_ANSWER"; blobId: string } // my photo for this round's Moment Hunter
+  | { type: "TRIVIA_ANSWER"; self: number; guess: number } // 0..3 each
+  | { type: "ARCADE_NEXT"; game: ArcadeGameType; round: number } // start round+1 once `round` is done; idempotent
 );
 
 export type IntentResponse = { ok: true; view: SpaceView; roll?: number } | ApiError;

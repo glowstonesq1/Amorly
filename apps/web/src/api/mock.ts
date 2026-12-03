@@ -1,6 +1,6 @@
 // In-memory implementation of the wire contract, for `VITE_MOCK=1`. Two Partners in one browser:
 // the dev bar switches which Device the UI is acting as. The rules come from the real engine.
-import { apply, canRoll, checkWeekEdit, rollsToday, createRoad, dayKey, prune, replaceRange, type Action, type AvailBlock, type PartnerIndex, type RoadState, type StoryEntry } from "@amorly/engine";
+import { answer, answerTrivia, apply, canRoll, checkWeekEdit, firstHunt, firstTrivia, huntView, nextRound, triviaView, type HuntRound, type TriviaRound, rollsToday, createRoad, dayKey, prune, replaceRange, type Action, type AvailBlock, type PartnerIndex, type RoadState, type StoryEntry } from "@amorly/engine";
 import type {
   ContentBlob,
   Credentials,
@@ -16,7 +16,7 @@ import type {
   SpaceView,
   StoryItem,
 } from "@amorly/protocol";
-import { dailyPromptFor, packRef, roadContent } from "@/content";
+import { dailyPromptFor, huntIds, packRef, roadContent, triviaIds } from "@/content";
 import { ApiFailure, type Api, type SocketHandlers } from "./types";
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -52,7 +52,12 @@ interface Space {
   visit?: SpaceView["visit"];
   cards?: MockCard[];
   reactions?: Record<string, Partial<Record<PartnerIndex, SpaceView["daily"]["myReaction"]>>>;
+  hunt?: HuntRound;
+  trivia?: TriviaRound;
 }
+
+const huntOf = (s: Space) => (s.hunt ??= firstHunt(s.road.seed, huntIds));
+const triviaOf = (s: Space) => (s.trivia ??= firstTrivia(s.road.seed, triviaIds));
 
 interface MockItem {
   id: string;
@@ -79,10 +84,11 @@ function itemView(i: MockItem, me: PartnerIndex): PostItem {
 
 function allowanceOf(s: Space, me: PartnerIndex) {
   const a = s.daily[dayOf(s)] ?? {};
-  const bonuses: ("daily" | "postcard")[] = [];
+  const bonuses: SpaceView["rolls"]["bonuses"] = [];
   if (a[0] && a[1]) bonuses.push("daily");
   const tz = s.road.partners[me].tz;
   if ((s.cards ?? []).some((c) => c.from !== me && c.replies.some((r) => r.from === me && dayKey(r.at, tz) === dayKey(now(), tz)))) bonuses.push("postcard");
+  if ([huntOf(s).doneAt, triviaOf(s).doneAt].some((d) => d !== null && dayKey(d, tz) === dayKey(now(), tz))) bonuses.push("arcade");
   const used = rollsToday(s.road, me, now());
   return { used: Number.isFinite(used) ? used : 1, allowed: 1 + bonuses.length, bonuses };
 }
@@ -189,6 +195,7 @@ function viewFor(s: Space, me: PartnerIndex): SpaceView {
     visit: s.visit ?? null,
     postcards: (s.cards ?? []).map((c) => ({ ...itemView(c, me), kind: c.kind, replies: c.replies.map((r) => itemView(r, me)), reactions: c.reactions })),
     rolls: allowanceOf(s, me),
+    arcade: { hunt: huntView(huntOf(s), me), trivia: triviaView(triviaOf(s), me) },
   };
 }
 
@@ -282,6 +289,28 @@ function intentFor(s: Space, me: PartnerIndex, intent: Intent): IntentResponse &
       const c = (s.cards ?? []).find((x) => x.id === intent.postcard);
       if (!c || c.from === me) return err("bad_request");
       c.reactions = { ...c.reactions, [me]: intent.reaction };
+      break;
+    }
+    case "HUNT_ANSWER": {
+      if (!blobs.has(intent.blobId)) return err("bad_request");
+      const n = answer(huntOf(s), me, { blobId: intent.blobId }, t);
+      if (!n) return err("bad_request");
+      s.hunt = n;
+      break;
+    }
+    case "TRIVIA_ANSWER": {
+      const n = answerTrivia(triviaOf(s), me, { self: intent.self, guess: intent.guess }, t);
+      if (!n) return err("bad_request");
+      s.trivia = n;
+      break;
+    }
+    case "ARCADE_NEXT": {
+      const n = intent.game === "hunt" ? nextRound(huntOf(s), intent.round, s.road.seed, "hunt", huntIds) : nextRound(triviaOf(s), intent.round, s.road.seed, "trivia", triviaIds);
+      if (!n) return err("bad_request");
+      if (n !== "same") {
+        if (intent.game === "hunt") s.hunt = n as HuntRound;
+        else s.trivia = n as TriviaRound;
+      }
       break;
     }
     case "SET_WEEK": {

@@ -31,3 +31,23 @@ export {
   type AvailBlock,
   type Availability,
 } from "./week";
+export {
+  answer,
+  answerTrivia,
+  firstHunt,
+  firstTrivia,
+  huntView,
+  nextRound,
+  promptFor,
+  triviaView,
+  type ArcadeGameBase,
+  type ArcadeGameType,
+  type ArcadeStatus,
+  type ArcadeView,
+  type HuntGame,
+  type HuntRound,
+  type Round,
+  type TriviaGame,
+  type TriviaPick,
+  type TriviaRound,
+} from "./arcade";
