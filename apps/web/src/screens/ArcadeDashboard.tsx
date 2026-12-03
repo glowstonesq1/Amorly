@@ -10,6 +10,7 @@ import { TogetherCard } from "@/components/TogetherCard";
 import { DailyCard } from "@/components/DailyCard";
 import { PostcardsSection } from "@/components/Postcards";
 import { DiceCard, HuntCard, TriviaCard } from "@/components/Arcade";
+import { GameShelf } from "@/components/arcade/GameShelf";
 import { Waiting } from "./RoadScreen";
 
 /**
@@ -76,6 +77,8 @@ export function ArcadeDashboard() {
           <DiceCard view={view} readOnly={readOnly} />
         </div>
       </section>
+
+      <GameShelf view={view} readOnly={readOnly} />
 
       <PostcardsSection view={view} readOnly={readOnly} limit={3} />
     </main>

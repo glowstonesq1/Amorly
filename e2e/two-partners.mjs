@@ -157,6 +157,37 @@ await b.getByPlaceholder("Write back…").fill("Coffee, obviously");
 await b.locator(".reply-box").getByRole("button", { name: "Send" }).click();
 await a.getByText("Coffee, obviously").waitFor({ timeout: 10_000 });
 
+step("Question Swap: A starts from Today; B's screen updates live; answers reveal side by side");
+await a.getByRole("link", { name: "Today", exact: true }).click();
+await a.getByRole("link", { name: /Swap a question/ }).click();
+await a.getByLabel(/Your answer\. .* sees it once/).fill("Swap answer from A");
+await a.getByRole("button", { name: "Send my answer" }).click();
+await a.getByText("Waiting for Jonas").first().waitFor({ timeout: 10_000 });
+await shot(a, "6-a-swap-waiting");
+await b.getByRole("link", { name: "Today", exact: true }).click();
+await b.locator(".game-tile[data-turn='me']").first().click(); // arrived over the WebSocket, no reload
+assert.equal(await b.getByText("Swap answer from A").count(), 0, "A's answer must stay hidden until B answers");
+await b.getByLabel("Your answer").fill("Swap answer from B");
+await b.getByRole("button", { name: "Send my answer" }).click();
+await b.getByText("Swap answer from A").waitFor({ timeout: 10_000 });
+await a.getByText("Swap answer from B").waitFor({ timeout: 10_000 }); // A is still on the Game: live reveal
+await shot(a, "6-a-swap-revealed");
+
+step("One-Sentence Story: turns alternate, the other Partner cannot write out of turn");
+await a.getByRole("link", { name: "← All games" }).click();
+await a.getByRole("link", { name: "Start a game" }).click();
+await a.getByRole("radio", { name: /One-Sentence Story/ }).click();
+await a.getByLabel("First sentence").fill("The parcel arrived open.");
+await a.getByRole("button", { name: "Start the story" }).click();
+await a.getByText("Jonas writes the next line.").waitFor({ timeout: 10_000 });
+await b.getByRole("link", { name: "Today", exact: true }).click();
+await b.locator(".game-tile[data-turn='me']").first().click();
+await b.getByLabel("Your sentence").fill("Inside was one sock.");
+await b.getByRole("button", { name: "Add it" }).click();
+await a.getByText("Inside was one sock.").waitFor({ timeout: 10_000 });
+await a.getByLabel("Your sentence").waitFor({ timeout: 10_000 });
+await shot(a, "6-a-story");
+
 step("A ends the Space; B sees the neutral closed screen");
 await a.getByRole("link", { name: "Settings" }).first().click();
 await a.getByRole("button", { name: "End this Space" }).first().click();

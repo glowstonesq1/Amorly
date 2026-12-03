@@ -33,6 +33,7 @@ export function makeView(over: Partial<SpaceView> = {}): SpaceView {
     postcards: [],
     rolls: { used: 0, allowed: 1, bonuses: [] },
     arcade: { hunt: huntView(firstHunt(7, huntIds), 0), trivia: triviaView(firstTrivia(7, triviaIds), 0) },
+    games: { active: [], past: [] },
     ...over,
   };
 }

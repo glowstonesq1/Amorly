@@ -66,3 +66,29 @@ The problem: next to WhatsApp, Amorly gave couples a game and a question, but no
 - **No streaks, on purpose.** The brief asked for a streak counter. The product rule from day one is no streaks: a streak turns a missed day into a loss, and in a long-distance relationship that guilt lands on the person who was busy or asleep. Instead the cards count what you've done together (rounds finished, times you read each other right). These counts only go up. Changing to a real streak would be a small UI change, but it should be a deliberate product call.
 - **Bonus roll.** Finishing any Arcade round together grants one "arcade" bonus Roll per day, however many rounds are played. `MAX_ROLLS_PER_DAY` goes from 3 to 4: one base roll plus three ways to connect.
 - **Push.** Answering a round notifies the other Partner with the usual content-free push. Starting the next round doesn't.
+
+## Arcade Games (turn-based Games; first PR of two)
+
+The full model, state machines and invariants are in `docs/arcade-games.md`. The first PR ships the infrastructure and four games: Question Swap, Three-Clue Object, One-Sentence Story and Prediction Envelope.
+- **No polling. The existing WebSocket carries every move.** The brief asked for polling every 3–5 s. The Space already pushes each Partner a fresh view after every change, and the store refetches on focus, visibility and reconnect. Polling would wake the Durable Object 12–20 times a minute per open card and give a second sync path that could disagree with the first. A reveal shows within about 100 ms when both are looking, which covers the "sync" case. When one isn't looking, the Game simply waits in storage.
+- **Two tables in the Space DO, `games` and `game_turns`.** There is no `space_id` column, because the DO is the Space (ADR 0001). That makes a cross-Space read or write impossible by construction, not by a `WHERE` clause. `games.json` is the whole engine `Game`. `status`, `turn`, `updated_at` and `wake_at` are copies kept for sorting and the alarm. Every accepted move is also written to `game_turns`.
+- **Rules live in the engine, validation in Zod.** `packages/engine/src/games.ts` decides whose turn it is (`turnOf`), what a move does (`moveGame`) and what each Partner may see (`gameView`). The Worker and the dev mock both call it. The Worker parses `GAME_*` intents with Zod schemas in `@amorly/protocol/games`, which are typed `satisfies z.ZodType<…>` against the engine's types so they can't drift. Only the Worker imports Zod, so the PWA bundle is unchanged by it.
+- **Turn ownership is enforced on the server** and answered with `not_your_turn` (HTTP 409). Each game has a fixed owner per step: the guesser guesses, the clue giver judges, Story alternates, and only the receiver opens and judges an Envelope.
+- **Hidden until it should be seen, on the server.**
+  - Question Swap: their answer is `null` in my view until I have answered.
+  - Envelope: the prediction is `null` for the receiver until it opens.
+  - Tests check that the raw JSON doesn't contain the hidden text.
+- **Envelopes open at 08:00 on the chosen date, in the receiver's timezone at the moment it was sealed.**
+  - The instant and the timezone name are stored. A later timezone change by either Partner doesn't move it.
+  - 08:00 rather than midnight, so the push doesn't arrive at 00:00.
+  - Because nothing changes in storage at that moment, the Space alarm wakes at `wake_at` to push the new view and a content-free notification.
+  - Valid dates are tomorrow to a year ahead, judged in the receiver's own calendar.
+- **No expiry, no auto-abandonment.** The only end besides finishing is *Put away*: the starter can do it, and only before the other Partner has played. At most 12 Games can be active at once, to bound storage. The newest 20 finished Games are kept as Past games, and older ones are deleted with their turns.
+- **Content lives in the pack, not a `games/content.ts`.** The 30 Question Swap prompts and 20 Three-Clue object ideas are in `couple-v1.json` under the same schema, lint and style guide as everything else. The Worker checks prompt ids against the pack, so a client can't invent prompts.
+- **Overlaps with what shipped earlier.** Question Swap is the on-demand cousin of the Daily Moment. The Daily Moment stays, because it feeds Our Story and the daily bonus. Question Swap is the default way in: it's first in "Start a game" and the only button on the empty shelf. Moment Hunter and Couple's Trivia keep their existing storage.
+- **Bonus roll.** Finishing any Game counts toward the existing once-a-day "arcade" bonus.
+- **Push.** A move that makes it the other Partner's turn, or finishes a Game, sends the usual content-free push. Putting a Game away doesn't.
+- **Personal text and ADR 0004.**
+  - Game text (answers, clues, sentences, predictions) is stored as plain strings typed `Personal` in the engine, not as ContentBlobs. That keeps the rules readable now, and gives phase-2 encryption one type to find.
+  - `game_turns.payload` repeats that text. It is the turn log the brief asked for, so encryption must cover both tables. That is a known cost of keeping the log.
+- **An opened Envelope can't be put away**, because the receiver may already have read it.

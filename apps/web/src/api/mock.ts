@@ -1,6 +1,6 @@
 // In-memory implementation of the wire contract, for `VITE_MOCK=1`. Two Partners in one browser:
 // the dev bar switches which Device the UI is acting as. The rules come from the real engine.
-import { answer, answerTrivia, apply, canRoll, checkWeekEdit, firstHunt, firstTrivia, huntView, nextRound, triviaView, type HuntRound, type TriviaRound, rollsToday, createRoad, dayKey, prune, replaceRange, type Action, type AvailBlock, type PartnerIndex, type RoadState, type StoryEntry } from "@amorly/engine";
+import { gameView, MAX_ACTIVE_GAMES, moveGame, putAwayGame, startGame, type Game, type GameResult, answer, answerTrivia, apply, canRoll, checkWeekEdit, firstHunt, firstTrivia, huntView, nextRound, triviaView, type HuntRound, type TriviaRound, rollsToday, createRoad, dayKey, prune, replaceRange, type Action, type AvailBlock, type PartnerIndex, type RoadState, type StoryEntry } from "@amorly/engine";
 import type {
   ContentBlob,
   Credentials,
@@ -16,7 +16,7 @@ import type {
   SpaceView,
   StoryItem,
 } from "@amorly/protocol";
-import { dailyPromptFor, huntIds, packRef, roadContent, triviaIds } from "@/content";
+import { dailyPromptFor, huntIds, packRef, roadContent, swapIds, triviaIds } from "@/content";
 import { ApiFailure, type Api, type SocketHandlers } from "./types";
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -54,6 +54,7 @@ interface Space {
   reactions?: Record<string, Partial<Record<PartnerIndex, SpaceView["daily"]["myReaction"]>>>;
   hunt?: HuntRound;
   trivia?: TriviaRound;
+  games?: Game[];
 }
 
 const huntOf = (s: Space) => (s.hunt ??= firstHunt(s.road.seed, huntIds));
@@ -88,7 +89,8 @@ function allowanceOf(s: Space, me: PartnerIndex) {
   if (a[0] && a[1]) bonuses.push("daily");
   const tz = s.road.partners[me].tz;
   if ((s.cards ?? []).some((c) => c.from !== me && c.replies.some((r) => r.from === me && dayKey(r.at, tz) === dayKey(now(), tz)))) bonuses.push("postcard");
-  if ([huntOf(s).doneAt, triviaOf(s).doneAt].some((d) => d !== null && dayKey(d, tz) === dayKey(now(), tz))) bonuses.push("arcade");
+  const finished = (s.games ?? []).filter((g) => g.status === "completed").map((g) => g.updatedAt);
+  if ([huntOf(s).doneAt, triviaOf(s).doneAt, ...finished].some((d) => d !== null && dayKey(d, tz) === dayKey(now(), tz))) bonuses.push("arcade");
   const used = rollsToday(s.road, me, now());
   return { used: Number.isFinite(used) ? used : 1, allowed: 1 + bonuses.length, bonuses };
 }
@@ -196,6 +198,10 @@ function viewFor(s: Space, me: PartnerIndex): SpaceView {
     postcards: (s.cards ?? []).map((c) => ({ ...itemView(c, me), kind: c.kind, replies: c.replies.map((r) => itemView(r, me)), reactions: c.reactions })),
     rolls: allowanceOf(s, me),
     arcade: { hunt: huntView(huntOf(s), me), trivia: triviaView(triviaOf(s), me) },
+    games: {
+      active: (s.games ?? []).filter((g) => g.status === "active").sort((x, y) => y.updatedAt - x.updatedAt).map((g) => gameView(g, me, now())),
+      past: (s.games ?? []).filter((g) => g.status === "completed").sort((x, y) => y.updatedAt - x.updatedAt).slice(0, 20).map((g) => gameView(g, me, now())),
+    },
   };
 }
 
@@ -311,6 +317,26 @@ function intentFor(s: Space, me: PartnerIndex, intent: Intent): IntentResponse &
         if (intent.game === "hunt") s.hunt = n as HuntRound;
         else s.trivia = n as TriviaRound;
       }
+      break;
+    }
+    case "GAME_START":
+    case "GAME_MOVE":
+    case "GAME_PUT_AWAY": {
+      // The Worker validates with Zod first; the mock trusts its own UI and only applies the engine rules.
+      s.games ??= [];
+      let r: GameResult;
+      if (intent.type === "GAME_START") {
+        if (s.games.filter((g) => g.status === "active").length >= MAX_ACTIVE_GAMES) return err("bad_request");
+        const other: PartnerIndex = me === 0 ? 1 : 0;
+        r = startGame(intent.game, me, { id: hex(8), now: t, receiverTz: s.road.partners[other].tz, isPrompt: (id) => swapIds.includes(id) });
+      } else {
+        const g = s.games.find((x) => x.id === intent.game);
+        if (!g) return err("bad_request");
+        r = intent.type === "GAME_MOVE" ? moveGame(g, me, intent.move, t) : putAwayGame(g, me, t);
+      }
+      if (!r.ok) return err(r.error);
+      const next = r.game;
+      s.games = [next, ...s.games.filter((g) => g.id !== next.id)];
       break;
     }
     case "SET_WEEK": {

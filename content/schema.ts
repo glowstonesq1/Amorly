@@ -81,6 +81,9 @@ export const HuntPrompt = z.object({ id, text }).strict();
  */
 export const TriviaQuestion = z.object({ id, text, options: z.tuple([text, text, text, text]) }).strict();
 
+/** A line for an Arcade Game: a Question Swap prompt, or an object idea for Three-Clue. Tags are not used yet. */
+export const GamePrompt = z.object({ id, text, tags: z.array(z.enum(["light", "deep"])).optional() }).strict();
+
 export const Pack = z
   .object({
     id,
@@ -93,6 +96,8 @@ export const Pack = z
     daily: z.array(DailyPrompt),
     hunts: z.array(HuntPrompt).default([]),
     trivia: z.array(TriviaQuestion).default([]),
+    swaps: z.array(GamePrompt).default([]),
+    clueIdeas: z.array(GamePrompt).default([]),
   })
   .strict();
 
@@ -103,4 +108,5 @@ export type CompanionBeat = z.infer<typeof CompanionBeat>;
 export type DailyPrompt = z.infer<typeof DailyPrompt>;
 export type HuntPrompt = z.infer<typeof HuntPrompt>;
 export type TriviaQuestion = z.infer<typeof TriviaQuestion>;
+export type GamePrompt = z.infer<typeof GamePrompt>;
 export type Token = (typeof TOKENS)[number];

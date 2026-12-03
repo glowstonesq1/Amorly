@@ -1,7 +1,8 @@
 // The wire contract between the PWA and the Worker. Both sides import these types;
-// nothing here runs. Change this file first, then both sides.
-import type { ArcadeGameType, ArcadeView, AvailBlock, CompanionKind, PartnerIndex, RoadError, RoadState, StoryEntry, Tone } from "@amorly/engine";
+// nothing here runs (the Zod schemas live in ./games.ts, for the Worker only). Change this file first, then both sides.
+import type { ArcadeGameType, ArcadeView, AvailBlock, GameMove, GameStart, GamesView, CompanionKind, PartnerIndex, RoadError, RoadState, StoryEntry, Tone } from "@amorly/engine";
 export type { ArcadeGameType, ArcadeStatus, ArcadeView, AvailBlock, Availability, HuntGame, TriviaGame, TriviaPick } from "@amorly/engine";
+export type { GameMove, GameStart, GameStatus, GameType, GamesView, GameView } from "@amorly/engine";
 
 export type Duration = 7 | 30 | 90 | null; // days; null = open-ended
 
@@ -148,6 +149,8 @@ export interface SpaceView {
   postcards: Postcard[]; // newest first
   rolls: RollAllowance;
   arcade: ArcadeView;
+  /** Arcade Games (docs/arcade-games.md): each one already redacted for me. */
+  games: GamesView;
 }
 
 // ---------- Intents (POST /api/space/intent) ----------
@@ -175,6 +178,10 @@ export type Intent = { id: string } & (
   | { type: "HUNT_ANSWER"; blobId: string } // my photo for this round's Moment Hunter
   | { type: "TRIVIA_ANSWER"; self: number; guess: number } // 0..3 each
   | { type: "ARCADE_NEXT"; game: ArcadeGameType; round: number } // start round+1 once `round` is done; idempotent
+  // Arcade Games. Validated with the Zod schemas in ./games.ts; turn ownership is enforced by the engine.
+  | { type: "GAME_START"; game: GameStart } // at most MAX_ACTIVE_GAMES active at once
+  | { type: "GAME_MOVE"; game: string; move: GameMove } // only the Partner whose turn it is ("not_your_turn")
+  | { type: "GAME_PUT_AWAY"; game: string } // the starter, before the other Partner has played
 );
 
 export type IntentResponse = { ok: true; view: SpaceView; roll?: number } | ApiError;
@@ -202,6 +209,7 @@ export type ApiErrorCode =
   | "unauthorized" // missing/wrong/revoked token or unknown Space. Same response for all, on purpose.
   | "code_invalid" // wrong, used or expired Pairing Code. Same response for all.
   | "rate_limited"
+  | "not_your_turn" // an Arcade Game move by the Partner who isn't up
   | "bad_request"
   | "read_only" // Space is in its Grace Period
   | "not_ready"; // second Partner has not joined yet
