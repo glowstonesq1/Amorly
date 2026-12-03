@@ -1,3 +1,4 @@
+import { imageType } from "./image";
 import { DurableObject } from "cloudflare:workers";
 import {
   apply,
@@ -139,11 +140,6 @@ interface StoredCard extends StoredItem {
 }
 const photoDue = (p: StoredPhoto, at: number) => (p.openedAt !== null ? p.openedAt + PHOTO_FADE_MS : at + PHOTO_EXPIRE_MS);
 
-function isWebp(b: Uint8Array): boolean {
-  if (b.length < 12) return false;
-  const tag = (o: number) => String.fromCharCode(b[o]!, b[o + 1]!, b[o + 2]!, b[o + 3]!);
-  return tag(0) === "RIFF" && tag(8) === "WEBP";
-}
 
 export class SpaceDO extends DurableObject<AppEnv> {
   private ready = false;
@@ -1007,7 +1003,7 @@ export class SpaceDO extends DurableObject<AppEnv> {
     if (m.status === "grace") return fail("read_only");
     if (m.status === "waiting") return fail("not_ready");
     if (bytes.byteLength === 0 || bytes.byteLength > MAX_BLOB_BYTES) return fail("bad_request");
-    if (!isWebp(new Uint8Array(bytes, 0, Math.min(12, bytes.byteLength)))) return fail("bad_request");
+    if (!imageType(new Uint8Array(bytes, 0, Math.min(12, bytes.byteLength)))) return fail("bad_request");
     this.gcBlobs();
     const count = this.sql("SELECT COUNT(*) AS c FROM blobs WHERE kind='webp' AND slot=?", slot).one().c as number;
     const total = this.sql("SELECT COALESCE(SUM(length(bytes)), 0) AS n FROM blobs WHERE kind='webp'").one().n as number;

@@ -5,7 +5,7 @@ import { api } from "@/api";
 import { t, type Key } from "@/i18n";
 import { getState, send } from "@/state/store";
 import { toast } from "@/state/toast";
-import { compressPhoto } from "@/lib/image";
+import { compressPhoto, photoErrorKey } from "@/lib/image";
 import { useNow } from "@/lib/hooks";
 import { buzz } from "@/lib/motion";
 import { nameOf, other } from "@/lib/view";
@@ -92,8 +92,8 @@ function Composer({ theirName }: { theirName: string }) {
         buzz(12);
         reset();
       } else toast(t("error.generic"));
-    } catch {
-      toast(t("post.photoFailed"));
+    } catch (e) {
+      toast(t(photoErrorKey(e)));
     }
     setBusy(false);
   }
@@ -361,8 +361,8 @@ function ReplyBox({ card, onDone }: { card: Postcard; onDone: () => void }) {
             buzz(10);
             onDone();
           } else toast(t("error.generic"));
-        } catch {
-          toast(t("post.photoFailed"));
+        } catch (e) {
+          toast(t(photoErrorKey(e)));
         }
         setBusy(false);
       }}

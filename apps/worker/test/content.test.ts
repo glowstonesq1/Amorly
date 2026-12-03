@@ -111,7 +111,7 @@ describe("Daily Moment", () => {
 });
 
 describe("blobs", () => {
-  it("rejects oversized and non-WebP uploads, accepts and serves WebP", async () => {
+  it("rejects oversized and non-image uploads, accepts and serves WebP", async () => {
     const { a, b } = await pair();
     const big = webp(200 * 1024 + 1);
     expect((await call("POST", "/api/space/blob", { creds: a, raw: big })).json).toEqual({ ok: false, error: "bad_request" });
@@ -127,6 +127,18 @@ describe("blobs", () => {
     expect(got.status).toBe(200);
     const other = await pair();
     expect((await call("GET", `/api/space/blob/${up.json.blobId}`, { creds: other.a })).status).toBe(404); // not in that Space
+  });
+
+  it("accepts JPEG (what iPhone Safari encodes) and serves it with its real type", async () => {
+    const { a, b } = await pair();
+    const jpeg = new Uint8Array(400);
+    jpeg.set([0xff, 0xd8, 0xff, 0xe0]);
+    const up = await call("POST", "/api/space/blob", { creds: a, raw: jpeg });
+    expect(up.status).toBe(201);
+    const got = await call("GET", `/api/space/blob/${up.json.blobId}`, { creds: b });
+    expect(got.res.headers.get("content-type")).toBe("image/jpeg");
+    // and it counts as a photo answer
+    expect((await intent(a, { type: "POST", kind: "photo", blobId: up.json.blobId })).json.ok).toBe(true);
   });
 });
 

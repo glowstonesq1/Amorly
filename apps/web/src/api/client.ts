@@ -57,7 +57,7 @@ export const realApi: Api = {
   async uploadBlob(c, blob) {
     const res = await call("/api/space/blob", {
       method: "POST",
-      headers: { "Content-Type": "image/webp", ...auth(c) },
+      headers: { "Content-Type": blob.type || "application/octet-stream", ...auth(c) },
       body: blob,
     });
     if (!res.ok) return failure(res);
