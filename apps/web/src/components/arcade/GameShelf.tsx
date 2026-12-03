@@ -17,25 +17,27 @@ export function shelfGames(view: SpaceView): { list: GameView[]; more: boolean }
 
 export function GameTile({ view, game, now }: { view: SpaceView; game: GameView; now: number }) {
   const s = statusLine(view, game, now);
-  const reveal = game.status === "completed";
+  const done = game.status === "completed";
+  const reveal = done && !seenGames(view.spaceId).has(game.id);
   const mine = myMove(game);
+  const sealed = game.type === "envelope" && game.sealed;
   return (
     <Link
       to="/games/$gameId"
       params={{ gameId: game.id }}
       className="game-card game-tile"
       data-type={game.type}
-      data-turn={reveal ? "reveal" : mine ? "me" : "them"}
+      data-turn={reveal ? "reveal" : done ? "done" : sealed ? "sealed" : mine ? "me" : "them"}
     >
       <span className="game-head">
         <span className="game-glyph" aria-hidden="true">
           {GAME_GLYPH[game.type]}
         </span>
         <span className="game-title">{t(GAME_TITLE[game.type])}</span>
-        <span className="game-pill" data-status={reveal ? "done" : mine ? "your_turn" : "waiting"}>
-          {reveal ? t("games.status.reveal") : s.text}
+        <span className="game-pill" data-status={done ? "done" : mine ? "your_turn" : "waiting"}>
+          {reveal ? t(game.type === "question_swap" ? "games.status.reveal" : "games.status.finished") : s.text}
         </span>
-        {s.sub && !reveal && <span className="game-summary">{s.sub}</span>}
+        {s.sub && !done && <span className="game-summary">{s.sub}</span>}
       </span>
     </Link>
   );

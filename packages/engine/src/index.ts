@@ -74,6 +74,7 @@ export {
   type GameType,
   type GamesView,
   type GameView,
+  type Personal,
   type StartContext,
   type Turn,
 } from "./games";

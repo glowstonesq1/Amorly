@@ -117,7 +117,7 @@ describe("Prediction Envelope", () => {
   });
 
   it("rejects today, the past and more than a year out, in the receiver's calendar", () => {
-    for (const d of ["2026-12-05", "2026-12-01", "2027-12-07", "2026-13-01", "soon"]) {
+    for (const d of ["2026-12-05", "2026-12-01", "2027-12-07", "2026-13-01", "2027-02-30", "soon"]) {
       expect(startGame({ type: "envelope", prediction: "x", targetDate: d }, 0, ctx()).ok).toBe(false);
     }
   });
@@ -138,6 +138,15 @@ describe("Put away", () => {
     const abandoned = ok(putAwayGame(g, 0, NOW));
     expect(moveGame(abandoned, 1, { move: "add", sentence: "x" }, NOW).ok).toBe(false);
     expect(turnOf(abandoned)).toBeNull();
+  });
+
+  it("an Envelope can't be put away once it has opened", () => {
+    const g = ok(startGame({ type: "envelope", prediction: "x", targetDate: "2026-12-06" }, 0, ctx()));
+    if (g.state.type !== "envelope") throw new Error();
+    expect(gameView(g, 0, g.state.revealAt - 1).canPutAway).toBe(true);
+    expect(putAwayGame(g, 0, g.state.revealAt - 1).ok).toBe(true);
+    expect(gameView(g, 0, g.state.revealAt).canPutAway).toBe(false);
+    expect(putAwayGame(g, 0, g.state.revealAt).ok).toBe(false);
   });
 
   it("nothing expires: a Game waiting three days is untouched", () => {

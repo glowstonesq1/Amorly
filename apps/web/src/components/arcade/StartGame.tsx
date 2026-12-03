@@ -5,6 +5,7 @@ import type { GameStart, GameType, SpaceView } from "@amorly/protocol";
 import { clueIdeas, render, swapPrompts } from "@/content";
 import { t } from "@/i18n";
 import { send, getState, useApp } from "@/state/store";
+import { toast } from "@/state/toast";
 import { ctxFor, isReadOnly, other } from "@/lib/view";
 import { GAME_BLURB, GAME_GLYPH, GAME_TITLE, reportSend, theirName } from "./shared";
 
@@ -19,6 +20,8 @@ function useStart() {
     const before = new Set(getState().view?.games.active.map((g) => g.id));
     const r = await send({ type: "GAME_START", game });
     setBusy(false);
+    // The picker uses this device's clock; the server's may already be past midnight for them.
+    if (!r.ok && r.error === "bad_request" && game.type === "envelope") return void toast(t("games.envelope.badDate"));
     if (!reportSend(r, getState().view)) return;
     const made = getState().view?.games.active.find((g) => !before.has(g.id) && g.startedBy === "me");
     void navigate(made ? { to: "/games/$gameId", params: { gameId: made.id } } : { to: "/games" });

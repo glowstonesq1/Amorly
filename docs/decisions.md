@@ -88,3 +88,7 @@ The full model, state machines and invariants are in `docs/arcade-games.md`. The
 - **Overlaps with what shipped earlier.** Question Swap is the on-demand cousin of the Daily Moment. The Daily Moment stays, because it feeds Our Story and the daily bonus. Question Swap is the default way in: it's first in "Start a game" and the only button on the empty shelf. Moment Hunter and Couple's Trivia keep their existing storage.
 - **Bonus roll.** Finishing any Game counts toward the existing once-a-day "arcade" bonus.
 - **Push.** A move that makes it the other Partner's turn, or finishes a Game, sends the usual content-free push. Putting a Game away doesn't.
+- **Personal text and ADR 0004.**
+  - Game text (answers, clues, sentences, predictions) is stored as plain strings typed `Personal` in the engine, not as ContentBlobs. That keeps the rules readable now, and gives phase-2 encryption one type to find.
+  - `game_turns.payload` repeats that text. It is the turn log the brief asked for, so encryption must cover both tables. That is a known cost of keeping the log.
+- **An opened Envelope can't be put away**, because the receiver may already have read it.

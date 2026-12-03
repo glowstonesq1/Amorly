@@ -73,17 +73,21 @@ function markSeen(spaceId: string, id: string): boolean {
   return true;
 }
 
-/** True once, the first time this device shows a finished Game: that is when the reveal animation plays. */
+/**
+ * True once, the first time this device shows a Game that finished within the last day: that is when the
+ * reveal animation plays. Older Games (a new device, Past games) are marked seen without a celebration.
+ */
 export function useFirstReveal(spaceId: string, g: GameView | null): boolean {
   const [fresh, setFresh] = useState(false);
   const done = g?.status === "completed";
   const id = g?.id;
+  const recent = !!g && Date.now() - g.updatedAt < 86_400_000;
   useEffect(() => {
-    if (done && id && markSeen(spaceId, id)) {
+    if (done && id && markSeen(spaceId, id) && recent) {
       setFresh(true);
       buzz(18);
     }
-  }, [spaceId, id, done]);
+  }, [spaceId, id, done, recent]);
   return fresh;
 }
 
@@ -97,12 +101,12 @@ export function useArcadeGame(id: string) {
   const game = view ? (view.games.active.find((g) => g.id === id) ?? view.games.past.find((g) => g.id === id) ?? null) : null;
   const [busy, setBusy] = useState(false);
   const alive = useRef(true);
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    alive.current = true; // StrictMode mounts twice; the first cleanup must not stick
+    return () => {
       alive.current = false;
-    },
-    [],
-  );
+    };
+  }, []);
   const run = useCallback(
     async (body: Parameters<typeof send>[0]): Promise<boolean> => {
       setBusy(true);

@@ -38,11 +38,17 @@ export type GameMove =
 
 // ---------- what is stored ----------
 
+/**
+ * Personal text a Partner wrote (ADR 0004). An alias today, so phase-2 encryption has one type to find;
+ * every field typed with it must become ciphertext.
+ */
+export type Personal<T = string> = T;
+
 export type GameState =
-  | { type: "question_swap"; promptId: string; answers: [string | null, string | null] }
-  | { type: "three_clue"; clues: [string, string, string]; guess: string | null; gotIt: boolean | null; note: string | null }
-  | { type: "story"; sentences: { by: Slot; text: string }[] }
-  | { type: "envelope"; prediction: string; targetDate: string; revealAt: number; receiverTzSnapshot: string; cameTrue: boolean | null };
+  | { type: "question_swap"; promptId: string; answers: [Personal | null, Personal | null] }
+  | { type: "three_clue"; clues: [Personal, Personal, Personal]; guess: Personal | null; gotIt: boolean | null; note: Personal | null }
+  | { type: "story"; sentences: { by: Slot; text: Personal }[] }
+  | { type: "envelope"; prediction: Personal; targetDate: string; revealAt: number; receiverTzSnapshot: string; cameTrue: boolean | null };
 
 export interface Game {
   id: string;
@@ -117,7 +123,7 @@ export function startGame(start: GameStart, by: Slot, ctx: StartContext): GameRe
       // Invariant I-tz: the reveal instant is fixed here, from the receiver's timezone as it is now.
       const { min, max } = envelopeRange(ctx.now, ctx.receiverTz);
       if (!DATE.test(start.targetDate) || start.targetDate < min || start.targetDate > max) return err("bad_request");
-      if (Number.isNaN(Date.parse(`${start.targetDate}T00:00:00Z`))) return err("bad_request");
+      if (Number.isNaN(Date.parse(`${start.targetDate}T00:00:00Z`)) || addDays(start.targetDate, 0) !== start.targetDate) return err("bad_request"); // no 30 Feb
       const revealAt = instantAt(start.targetDate, ENVELOPE_HOUR, ctx.receiverTz);
       return {
         ok: true,
@@ -169,9 +175,13 @@ export function moveGame(g: Game, by: Slot, move: GameMove, now: number): GameRe
   }
 }
 
-/** Put a Game away by choice: only its creator, and only before the other Partner has played. */
+/**
+ * Put a Game away by choice: only its creator, and only before the other Partner has played. An opened
+ * Envelope counts as played: the receiver may already have read it.
+ */
 export function putAwayGame(g: Game, by: Slot, now: number): GameResult {
   if (g.status !== "active" || g.createdBy !== by || g.answered) return err("bad_request");
+  if (g.state.type === "envelope" && now >= g.state.revealAt) return err("bad_request");
   return { ok: true, game: { ...g, status: "abandoned", updatedAt: now } };
 }
 
@@ -222,12 +232,13 @@ export type GameView = GameViewBase &
 export function gameView(g: Game, viewer: Slot, now: number): GameView {
   const rel = (s: Slot): Rel => (s === viewer ? "me" : "them");
   const t = turnOf(g);
+  const s0 = g.state;
   const base: GameViewBase = {
     id: g.id,
     status: g.status,
     turn: t === null || t === "either" ? t : rel(t),
     startedBy: rel(g.createdBy),
-    canPutAway: g.status === "active" && g.createdBy === viewer && !g.answered,
+    canPutAway: g.status === "active" && g.createdBy === viewer && !g.answered && !(s0.type === "envelope" && now >= s0.revealAt),
     createdAt: g.createdAt,
     updatedAt: g.updatedAt,
   };

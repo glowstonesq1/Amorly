@@ -522,7 +522,8 @@ export class SpaceDO extends DurableObject<AppEnv> {
     const n = (this.sql("SELECT COALESCE(MAX(n), 0) AS n FROM game_turns WHERE game=?", g.id).one().n as number) + 1;
     this.sql("INSERT INTO game_turns(game, n, author, at, payload) VALUES (?,?,?,?,?)", g.id, n, author, g.updatedAt, JSON.stringify(payload));
     if (g.status !== "active") {
-      const old = this.sql("SELECT id FROM games WHERE status != 'active' ORDER BY updated_at DESC LIMIT -1 OFFSET ?", MAX_PAST_GAMES)
+      // Completed and put-away Games are capped separately, so putting Games away never pushes finished ones out.
+      const old = this.sql("SELECT id FROM games WHERE status = ? ORDER BY updated_at DESC LIMIT -1 OFFSET ?", g.status, MAX_PAST_GAMES)
         .toArray()
         .map((r) => r.id as string);
       for (const id of old) {

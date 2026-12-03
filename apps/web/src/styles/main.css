@@ -2749,3 +2749,6 @@ a.tile-card:hover {
     animation: none;
   }
 }
+.game-tile[data-turn="done"] .game-pill {
+  font-weight: 600;
+}
