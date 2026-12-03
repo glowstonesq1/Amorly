@@ -1702,5 +1702,379 @@
       "relationship": "couple",
       "text": "Draw a tiny map from your door to the nearest good snack."
     }
+  ],
+  "hunts": [
+    {
+      "id": "workspace",
+      "text": "Show me where you're sitting right now."
+    },
+    {
+      "id": "window",
+      "text": "What's outside your nearest window?"
+    },
+    {
+      "id": "cup",
+      "text": "Whatever you're drinking right now."
+    },
+    {
+      "id": "shoes",
+      "text": "The shoes you wore today."
+    },
+    {
+      "id": "sky",
+      "text": "Point your camera at the sky."
+    },
+    {
+      "id": "tiny-good",
+      "text": "Something small that made today better."
+    },
+    {
+      "id": "snack",
+      "text": "The snack you'd share with me if I were there."
+    },
+    {
+      "id": "colour-red",
+      "text": "Find something red near you."
+    },
+    {
+      "id": "bedside",
+      "text": "What's on your bedside table?"
+    },
+    {
+      "id": "walk",
+      "text": "Something you passed on your last walk."
+    },
+    {
+      "id": "hands",
+      "text": "Your hand, doing whatever it's doing."
+    },
+    {
+      "id": "view-down",
+      "text": "Look down. What's at your feet?"
+    },
+    {
+      "id": "favourite-mug",
+      "text": "The mug or glass you always reach for."
+    },
+    {
+      "id": "light",
+      "text": "The best light in your room right now."
+    },
+    {
+      "id": "pocket",
+      "text": "Empty a pocket or a bag. What's in there?"
+    },
+    {
+      "id": "dinner",
+      "text": "What's for dinner tonight?"
+    },
+    {
+      "id": "reading",
+      "text": "Whatever you're reading or watching lately."
+    },
+    {
+      "id": "plant",
+      "text": "Something green near you."
+    },
+    {
+      "id": "old-photo",
+      "text": "An old photo you love (a photo of it is fine)."
+    },
+    {
+      "id": "music",
+      "text": "What's playing, or what you'd play right now."
+    },
+    {
+      "id": "cosy",
+      "text": "Your cosiest spot."
+    },
+    {
+      "id": "street",
+      "text": "The street outside, right now."
+    },
+    {
+      "id": "find-blue",
+      "text": "Find something blue."
+    },
+    {
+      "id": "made-me-think",
+      "text": "Something that made you think of me today."
+    },
+    {
+      "id": "desk-mess",
+      "text": "Your messiest corner. No tidying first."
+    },
+    {
+      "id": "weather",
+      "text": "Show me your weather."
+    },
+    {
+      "id": "face-now",
+      "text": "Your face, right now. No retakes."
+    },
+    {
+      "id": "tiny-thing",
+      "text": "The smallest thing you can find."
+    },
+    {
+      "id": "treat",
+      "text": "A treat you'd pick for us."
+    },
+    {
+      "id": "goodnight",
+      "text": "Your goodnight view."
+    }
+  ],
+  "trivia": [
+    {
+      "id": "unwind",
+      "text": "Best way to unwind after a long day",
+      "options": [
+        "A long shower",
+        "Music, loud",
+        "Scrolling in bed",
+        "Talking it out"
+      ]
+    },
+    {
+      "id": "comfort-food",
+      "text": "Comfort food that always works",
+      "options": [
+        "Something cheesy",
+        "Something spicy",
+        "Something sweet",
+        "Mum's cooking"
+      ]
+    },
+    {
+      "id": "morning",
+      "text": "First thing in the morning",
+      "options": [
+        "Phone, straight away",
+        "Coffee or tea before words",
+        "Snooze, then snooze again",
+        "Up and moving"
+      ]
+    },
+    {
+      "id": "superpower",
+      "text": "Superpower they'd pick",
+      "options": [
+        "Teleporting",
+        "Reading minds",
+        "Freezing time",
+        "Flying"
+      ]
+    },
+    {
+      "id": "sunday",
+      "text": "Perfect lazy Sunday",
+      "options": [
+        "Bed until noon",
+        "A long walk somewhere new",
+        "Cooking something big",
+        "Friends, all day"
+      ]
+    },
+    {
+      "id": "trip",
+      "text": "Dream trip together",
+      "options": [
+        "Beach and nothing else",
+        "A big city",
+        "Mountains and quiet",
+        "A road trip, no plan"
+      ]
+    },
+    {
+      "id": "stress",
+      "text": "When stressed, they mostly",
+      "options": [
+        "Go quiet",
+        "Get busy cleaning",
+        "Need a hug",
+        "Need a joke"
+      ]
+    },
+    {
+      "id": "season",
+      "text": "Favourite season",
+      "options": [
+        "Summer",
+        "Monsoon",
+        "Autumn",
+        "Winter"
+      ]
+    },
+    {
+      "id": "gift",
+      "text": "Gift that would make their week",
+      "options": [
+        "A handwritten letter",
+        "Something to eat",
+        "A surprise plan",
+        "Something they mentioned once"
+      ]
+    },
+    {
+      "id": "movie-night",
+      "text": "Movie night pick",
+      "options": [
+        "Something that makes them cry",
+        "A comedy",
+        "Something scary",
+        "An old favourite, again"
+      ]
+    },
+    {
+      "id": "party",
+      "text": "At a party, you'll find them",
+      "options": [
+        "In the kitchen",
+        "Dancing",
+        "With one person all night",
+        "Leaving early"
+      ]
+    },
+    {
+      "id": "pet-peeve",
+      "text": "Small thing that annoys them most",
+      "options": [
+        "Slow walkers",
+        "Loud chewing",
+        "Being late",
+        "Unread messages"
+      ]
+    },
+    {
+      "id": "drink",
+      "text": "Order at a café",
+      "options": [
+        "Something with chocolate",
+        "Black coffee",
+        "Chai",
+        "Something new every time"
+      ]
+    },
+    {
+      "id": "late-night",
+      "text": "Late-night craving",
+      "options": [
+        "Instant noodles",
+        "Ice cream",
+        "Chips",
+        "Toast"
+      ]
+    },
+    {
+      "id": "compliment",
+      "text": "Compliment they'd love most",
+      "options": [
+        "You're so funny",
+        "You're so kind",
+        "You look amazing",
+        "You make me feel safe"
+      ]
+    },
+    {
+      "id": "holiday",
+      "text": "Holiday style",
+      "options": [
+        "Plan every hour",
+        "Plan nothing",
+        "Plan food only",
+        "Let the other plan"
+      ]
+    },
+    {
+      "id": "sleep",
+      "text": "Sleeping position",
+      "options": [
+        "Starfish",
+        "Curled up",
+        "On the stomach",
+        "Changes all night"
+      ]
+    },
+    {
+      "id": "hidden-talent",
+      "text": "Secret talent",
+      "options": [
+        "Singing",
+        "Cooking",
+        "Remembering everything",
+        "Making anyone laugh"
+      ]
+    },
+    {
+      "id": "rainy-day",
+      "text": "Rainy day plan",
+      "options": [
+        "Blanket and a show",
+        "A walk in the rain",
+        "Cook something warm",
+        "Nap, obviously"
+      ]
+    },
+    {
+      "id": "message",
+      "text": "Favourite way to hear from you",
+      "options": [
+        "A voice note",
+        "A long message",
+        "A photo",
+        "A call"
+      ]
+    },
+    {
+      "id": "childhood",
+      "text": "As a kid they wanted to be",
+      "options": [
+        "A doctor",
+        "An artist",
+        "An astronaut",
+        "Famous"
+      ]
+    },
+    {
+      "id": "dessert",
+      "text": "Dessert they'd never refuse",
+      "options": [
+        "Chocolate anything",
+        "Ice cream",
+        "Something fruity",
+        "Something from home"
+      ]
+    },
+    {
+      "id": "energy",
+      "text": "Their best hours",
+      "options": [
+        "Early morning",
+        "Afternoon",
+        "Evening",
+        "Way past midnight"
+      ]
+    },
+    {
+      "id": "first-move",
+      "text": "After a fight, they usually",
+      "options": [
+        "Say sorry first",
+        "Need some space",
+        "Pretend nothing happened",
+        "Want to talk it all out"
+      ]
+    },
+    {
+      "id": "music-taste",
+      "text": "Song on repeat lately",
+      "options": [
+        "Something sad",
+        "Something to dance to",
+        "Something old",
+        "Something they'd never admit to"
+      ]
+    }
   ]
 }

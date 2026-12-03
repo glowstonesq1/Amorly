@@ -109,8 +109,57 @@ export interface Postcard extends PostItem {
 /** How many Rolls I have today and why. Bonus Rolls come from connecting, never from grinding. */
 export interface RollAllowance {
   used: number;
-  allowed: number; // 1 + bonuses, at most 3
-  bonuses: ("daily" | "postcard")[];
+  allowed: number; // 1 + bonuses, at most MAX_ROLLS_PER_DAY
+  bonuses: ("daily" | "postcard" | "arcade")[];
+}
+
+// ---------- Arcade ----------
+
+export type ArcadeGameType = "hunt" | "trivia";
+/** From my side: my move is due, I've played and wait for my Partner, or the round is revealed. */
+export type ArcadeStatus = "your_turn" | "waiting" | "done";
+
+/** Common shape of every Arcade game. */
+export interface ArcadeGameBase {
+  type: ArcadeGameType;
+  round: number; // 1-based, both Partners always on the same round
+  promptId: string; // hunt prompt or trivia question id from the pack
+  status: ArcadeStatus;
+  theyPlayed: boolean;
+  lastPlayed: number | null; // when either Partner last moved
+  doneAt: number | null; // when the second Partner finished this round
+  /**
+   * Rounds the two of them have completed, ever. Deliberately NOT a streak: it never resets and nothing is
+   * lost by skipping a day (see docs/decisions.md, "Arcade").
+   */
+  together: number;
+}
+
+/** Moment Hunter: both answer a photo prompt; neither sees the other's photo until both have. */
+export interface HuntGame extends ArcadeGameBase {
+  type: "hunt";
+  mine: string | null; // my photo blobId this round
+  theirs: string | null; // only once status is "done"
+}
+
+/** My answer about myself and my guess about my Partner, as option indexes 0..3. */
+export interface TriviaPick {
+  self: number;
+  guess: number;
+}
+
+/** Couple's Trivia: each picks their own answer and guesses the other's; revealed together. */
+export interface TriviaGame extends ArcadeGameBase {
+  type: "trivia";
+  mine: TriviaPick | null;
+  theirs: TriviaPick | null; // only once status is "done"
+  iGotRight: number; // rounds where my guess matched their answer, ever
+  theyGotRight: number;
+}
+
+export interface ArcadeView {
+  hunt: HuntGame;
+  trivia: TriviaGame;
 }
 
 /** The next time the two of them are together in person. Either Partner may set or clear it. */
@@ -145,6 +194,7 @@ export interface SpaceView {
   visit: Visit | null;
   postcards: Postcard[]; // newest first
   rolls: RollAllowance;
+  arcade: ArcadeView;
 }
 
 // ---------- Intents (POST /api/space/intent) ----------
@@ -169,6 +219,9 @@ export type Intent = { id: string } & (
   | { type: "REPLY"; postcard: string; text?: string; blobId?: string }
   | { type: "OPEN_PHOTO"; item: string } // recipient opens a sealed photo; it fades PHOTO_FADE_MS later
   | { type: "REACT_POST"; postcard: string; reaction: Reaction }
+  | { type: "HUNT_ANSWER"; blobId: string } // my photo for this round's Moment Hunter
+  | { type: "TRIVIA_ANSWER"; self: number; guess: number } // 0..3 each
+  | { type: "ARCADE_NEXT"; game: ArcadeGameType; round: number } // start round+1 once `round` is done; idempotent
 );
 
 export type IntentResponse = { ok: true; view: SpaceView; roll?: number } | ApiError;

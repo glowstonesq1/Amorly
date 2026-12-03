@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { apply, canRoll, createRoad, type Action, type RoadState } from "../src";
+import { apply, canRoll, createRoad, MAX_ROLLS_PER_DAY, type Action, type RoadState } from "../src";
 import { content } from "./fixture";
 
 const DAY = 24 * 3600_000;
@@ -241,7 +241,7 @@ describe("review regressions", () => {
 });
 
 describe("bonus rolls", () => {
-  it("allowance 2 lets a Partner roll twice in a Day, capped at 3, reset next Day", () => {
+  it("allowance 2 lets a Partner roll twice in a Day, capped at MAX_ROLLS_PER_DAY, reset next Day", () => {
     let s = road();
     const roll = (allowance: number) => {
       const r = apply(s, { type: "ROLL", partner: 0, value: 1, now: T0, allowance }, content);
@@ -254,9 +254,11 @@ describe("bonus rolls", () => {
     expect(canRoll(s, 0, T0, 2)).toBeNull();
     roll(2);
     expect(canRoll(s, 0, T0, 2)).toBe("already_rolled_today");
-    expect(canRoll(s, 0, T0, 99)).toBeNull(); // capped at 3
-    roll(99);
-    expect(canRoll(s, 0, T0, 99)).toBe("already_rolled_today");
+    for (let i = 2; i < MAX_ROLLS_PER_DAY; i++) {
+      expect(canRoll(s, 0, T0, 99)).toBeNull();
+      roll(99);
+    }
+    expect(canRoll(s, 0, T0, 99)).toBe("already_rolled_today"); // capped
     expect(canRoll(s, 0, T0 + DAY, 1)).toBeNull();
   });
   it("older states without a roll count read as one roll used", () => {
