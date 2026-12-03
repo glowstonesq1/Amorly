@@ -1,6 +1,9 @@
 # Arcade Games: domain model and proposed contracts
 
-Status: **proposal, waiting for approval** (Steps 1–3 of the Arcade Games brief). No code has changed.
+Status: **approved**. The first PR implements the infrastructure plus Question Swap, Three-Clue Object, One-Sentence Story and Prediction Envelope. The second PR adds Gentle Dare, Two Truths, Treasure Hunt, Same Question, Would You Rather and the Sync Sketch scaffold. Where this proposal and the code differ, the code and `docs/decisions.md` win. In the first PR the differences are:
+- the intent field is `game`, not `session`;
+- Question Swap's start can carry the starter's answer;
+- the views use `me`/`them` instead of slot numbers.
 
 ## 1. What already exists and what it means for this brief
 

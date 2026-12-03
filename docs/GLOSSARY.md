@@ -104,3 +104,8 @@ _Avoid_: leaving, breaking up, deleting account.
 - **Moment Hunter**: an Arcade game where both Partners answer a photo prompt.
 - **Couple's Trivia**: an Arcade game where each Partner picks their own answer to a question and guesses the other's.
 - **Round**: one play of an Arcade game. It is the same prompt for both, finishes when both have answered, and is never lost by waiting.
+- **Game**: one play of an Arcade game type between the two Partners (Question Swap, Three-Clue Object, One-Sentence Story, Prediction Envelope). It is waiting on one Partner or either, and is never lost by waiting.
+- **Turn**: whose move a Game is waiting for, one Partner or either of them.
+- **Put away**: ending a Game by choice before it finishes. Only the Partner who started it can do this, and only before the other has played.
+- **Past games**: the newest twenty finished Games, kept to look back on.
+- **Envelope**: a sealed prediction the other Partner can open from 08:00 on a chosen day, in their own time.

@@ -128,6 +128,15 @@ export function lintPack(pack: Pack): Issue[] {
     if (new Set(q.options.map((o) => o.toLowerCase())).size !== 4) issues.push({ where, message: "the four options must differ" });
   }
 
+  for (const g of pack.swaps) {
+    unique(`swap ${g.id}`, g.id);
+    check(issues, `swap ${g.id}`, g.text, LIMITS.daily);
+  }
+  for (const g of pack.clueIdeas) {
+    unique(`clue idea ${g.id}`, g.id);
+    check(issues, `clue idea ${g.id}`, g.text, LIMITS.option);
+  }
+
   // Sweet Spaces only see sweet Tiles, so each kind needs an unconditional sweet Tile.
   for (const kind of ["choice", "moment", "milestone"] as const) {
     if (!pack.tiles.some((t) => t.kind === kind && t.tone === "sweet" && unconditional(t.requires))) {

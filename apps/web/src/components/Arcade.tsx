@@ -67,7 +67,7 @@ function GameCard(props: { game: ArcadeGameType; title: string; status: ArcadeSt
 }
 
 /** "Connection complete": two dots meet, become one. Purely decorative; the status text says the same. */
-function Burst({ bonus }: { bonus: boolean }) {
+export function Burst({ bonus }: { bonus: boolean }) {
   return (
     <div className="burst" role="status">
       <span className="burst-art" aria-hidden="true">

@@ -2076,5 +2076,299 @@
         "Something they'd never admit to"
       ]
     }
+  ],
+  "swaps": [
+    {
+      "id": "swap-last-photo",
+      "text": "What's the last photo you took that wasn't for anyone?",
+      "tags": [
+        "light"
+      ]
+    },
+    {
+      "id": "swap-overheard",
+      "text": "Best thing you overheard this week. Word for word, if you can.",
+      "tags": [
+        "light"
+      ]
+    },
+    {
+      "id": "swap-tired-snack",
+      "text": "What do you eat when you're tired and nobody's watching?",
+      "tags": [
+        "light"
+      ]
+    },
+    {
+      "id": "swap-stuck-song",
+      "text": "Which song is stuck in your head, and whose fault is it?",
+      "tags": [
+        "light"
+      ]
+    },
+    {
+      "id": "swap-small-win",
+      "text": "A small win from this week that nobody clapped for.",
+      "tags": [
+        "light"
+      ]
+    },
+    {
+      "id": "swap-open-tab",
+      "text": "What's a tab you've had open for days and still haven't read?",
+      "tags": [
+        "light"
+      ]
+    },
+    {
+      "id": "swap-useless-skill",
+      "text": "What's something useless you're quietly very good at?",
+      "tags": [
+        "light"
+      ]
+    },
+    {
+      "id": "swap-picked-up",
+      "text": "Something you've picked up from {partner} without meaning to.",
+      "tags": [
+        "light"
+      ]
+    },
+    {
+      "id": "swap-lazy-sunday",
+      "text": "Plan a lazy Sunday, roughly hour by hour.",
+      "tags": [
+        "light"
+      ]
+    },
+    {
+      "id": "swap-call-spot",
+      "text": "Where do you usually sit when you call {partner}? Describe it so they can picture it.",
+      "tags": [
+        "light"
+      ]
+    },
+    {
+      "id": "swap-first-look",
+      "text": "First thing you look at in the morning? No pretending it isn't your phone.",
+      "tags": [
+        "light"
+      ]
+    },
+    {
+      "id": "swap-age-eight",
+      "text": "What did eight-year-old you want to be when you grew up?",
+      "tags": [
+        "light"
+      ]
+    },
+    {
+      "id": "swap-visit-meal",
+      "text": "Next visit: one meal you want to eat together. Where, what, what time.",
+      "tags": [
+        "light"
+      ]
+    },
+    {
+      "id": "swap-pockets",
+      "text": "Empty your pockets or bag, in words. What's in there?",
+      "tags": [
+        "light"
+      ]
+    },
+    {
+      "id": "swap-while-asleep",
+      "text": "What were you doing while {partner} was asleep last night?",
+      "tags": [
+        "light"
+      ]
+    },
+    {
+      "id": "swap-felt-close",
+      "text": "When did you last feel close to {partner}, even from far away?",
+      "tags": [
+        "deep"
+      ]
+    },
+    {
+      "id": "swap-hard-day",
+      "text": "On a hard day, what helps most: talking, distraction, or a bit of quiet first?",
+      "tags": [
+        "deep"
+      ]
+    },
+    {
+      "id": "swap-proud",
+      "text": "Something you did lately that you're proud of but haven't said out loud.",
+      "tags": [
+        "deep"
+      ]
+    },
+    {
+      "id": "swap-small-miss",
+      "text": "What small thing do you miss most? Not the big stuff.",
+      "tags": [
+        "deep"
+      ]
+    },
+    {
+      "id": "swap-first-thought",
+      "text": "What did you think of {partner} the very first time, before you knew them?",
+      "tags": [
+        "deep"
+      ]
+    },
+    {
+      "id": "swap-taught",
+      "text": "Something {partner} taught you without trying to.",
+      "tags": [
+        "deep"
+      ]
+    },
+    {
+      "id": "swap-on-mind",
+      "text": "One thing on your mind this week that you haven't mentioned yet.",
+      "tags": [
+        "deep"
+      ]
+    },
+    {
+      "id": "swap-quiet-night",
+      "text": "How can {partner} tell you need a quiet evening, before you say so?",
+      "tags": [
+        "deep"
+      ]
+    },
+    {
+      "id": "swap-replay",
+      "text": "A moment together that you replay when you can't sleep.",
+      "tags": [
+        "deep"
+      ]
+    },
+    {
+      "id": "swap-tuesday",
+      "text": "Describe an ordinary Tuesday you'd like to share one day.",
+      "tags": [
+        "deep"
+      ]
+    },
+    {
+      "id": "swap-changed",
+      "text": "One way you've changed since you two met.",
+      "tags": [
+        "deep"
+      ]
+    },
+    {
+      "id": "swap-hear-more",
+      "text": "Something you'd like to hear more often, in any words.",
+      "tags": [
+        "deep"
+      ]
+    },
+    {
+      "id": "swap-braver",
+      "text": "When were you braver this year than you expected to be?",
+      "tags": [
+        "deep"
+      ]
+    },
+    {
+      "id": "swap-feels-home",
+      "text": "What makes a place feel like home to you?",
+      "tags": [
+        "deep"
+      ]
+    },
+    {
+      "id": "swap-thanks",
+      "text": "Something you never properly thanked {partner} for.",
+      "tags": [
+        "deep"
+      ]
+    }
+  ],
+  "clueIdeas": [
+    {
+      "id": "clue-keys",
+      "text": "Keys"
+    },
+    {
+      "id": "clue-an-umbrella",
+      "text": "An umbrella"
+    },
+    {
+      "id": "clue-a-phone-charger",
+      "text": "A phone charger"
+    },
+    {
+      "id": "clue-a-toothbrush",
+      "text": "A toothbrush"
+    },
+    {
+      "id": "clue-one-odd-sock",
+      "text": "One odd sock"
+    },
+    {
+      "id": "clue-sunglasses",
+      "text": "Sunglasses"
+    },
+    {
+      "id": "clue-a-pillow",
+      "text": "A pillow"
+    },
+    {
+      "id": "clue-your-favourite-mug",
+      "text": "Your favourite mug"
+    },
+    {
+      "id": "clue-a-candle",
+      "text": "A candle"
+    },
+    {
+      "id": "clue-headphones",
+      "text": "Headphones"
+    },
+    {
+      "id": "clue-a-houseplant",
+      "text": "A houseplant"
+    },
+    {
+      "id": "clue-a-fridge-magnet",
+      "text": "A fridge magnet"
+    },
+    {
+      "id": "clue-a-hairbrush",
+      "text": "A hairbrush"
+    },
+    {
+      "id": "clue-the-tv-remote",
+      "text": "The TV remote"
+    },
+    {
+      "id": "clue-a-backpack",
+      "text": "A backpack"
+    },
+    {
+      "id": "clue-a-teaspoon",
+      "text": "A teaspoon"
+    },
+    {
+      "id": "clue-a-blanket",
+      "text": "A blanket"
+    },
+    {
+      "id": "clue-a-wristwatch",
+      "text": "A wristwatch"
+    },
+    {
+      "id": "clue-a-notebook",
+      "text": "A notebook"
+    },
+    {
+      "id": "clue-a-kettle",
+      "text": "A kettle"
+    }
   ]
 }

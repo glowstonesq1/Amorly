@@ -1,5 +1,15 @@
 import { DurableObject } from "cloudflare:workers";
 import {
+  gameView,
+  MAX_ACTIVE_GAMES,
+  moveGame,
+  putAwayGame,
+  startGame,
+  turnOf,
+  wakeAt,
+  type Game,
+  type GameResult,
+  type GamesView,
   answer,
   answerTrivia,
   firstHunt,
@@ -51,6 +61,7 @@ import type {
   Visit,
 } from "@amorly/protocol";
 import { PHOTO_EXPIRE_MS, PHOTO_FADE_MS, POSTCARD_TEXT_MAX } from "@amorly/protocol";
+import { GameIntentSchema } from "@amorly/protocol/games";
 import type { AppEnv } from "./env";
 import { imageType } from "./image";
 import { content, pack, packRef } from "./pack";
@@ -82,6 +93,8 @@ const UNREFERENCED = `kind='webp'
   AND NOT EXISTS (SELECT 1 FROM kv WHERE kv.k LIKE 'arcade:%' AND kv.v LIKE '%' || blobs.id || '%')`;
 
 const HUNT_IDS = pack.hunts.map((h) => h.id);
+const SWAP_IDS = new Set(pack.swaps.map((p) => p.id));
+const MAX_PAST_GAMES = 20;
 const TRIVIA_IDS = pack.trivia.map((q) => q.id);
 
 type Slot = PartnerIndex;
@@ -133,6 +146,13 @@ const MAX_POSTCARDS = 60;
 const MAX_REPLIES = 40;
 const POSTCARD_KINDS: readonly PostcardKind[] = ["note", "question", "photo"];
 const POSTCARDS_TABLE = "CREATE TABLE IF NOT EXISTS postcards (id TEXT PRIMARY KEY, at INTEGER NOT NULL, json TEXT NOT NULL)";
+// Arcade Games (docs/arcade-games.md). No space_id: this DO is the Space. `json` is the whole engine Game;
+// status/turn/updated_at/wake_at are copies for sorting and the alarm. `wake_at`: a sealed Envelope's opening.
+const GAMES_TABLES = [
+  "CREATE TABLE IF NOT EXISTS games (id TEXT PRIMARY KEY, type TEXT NOT NULL, status TEXT NOT NULL, turn TEXT, created_by INTEGER NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, wake_at INTEGER, json TEXT NOT NULL)",
+  "CREATE INDEX IF NOT EXISTS games_status ON games(status, updated_at)",
+  "CREATE TABLE IF NOT EXISTS game_turns (game TEXT NOT NULL, n INTEGER NOT NULL, author INTEGER NOT NULL, at INTEGER NOT NULL, payload TEXT NOT NULL, PRIMARY KEY (game, n))",
+];
 
 interface StoredPhoto {
   blobId: string | null;
@@ -164,7 +184,10 @@ export class SpaceDO extends DurableObject<AppEnv> {
     ctx.blockConcurrencyWhile(async () => {
       // Tables are created by init(), not here, so probing an unknown id leaves no storage behind.
       this.ready = this.sql("SELECT 1 FROM sqlite_master WHERE type='table' AND name='kv'").toArray().length > 0;
-      if (this.ready) this.sql(POSTCARDS_TABLE); // Spaces created before Postcards existed
+      if (this.ready) {
+        this.sql(POSTCARDS_TABLE); // Spaces created before Postcards existed
+        for (const q of GAMES_TABLES) this.sql(q); // ...and before Arcade Games
+      }
       if (this.ready && env.TEST_CLOCK === "1") this.offset = this.getKv<number>("clock") ?? 0;
     });
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
@@ -232,6 +255,7 @@ export class SpaceDO extends DurableObject<AppEnv> {
       );
       this.sql("CREATE TABLE story (seq INTEGER PRIMARY KEY, json TEXT NOT NULL)");
       this.sql(POSTCARDS_TABLE);
+      for (const q of GAMES_TABLES) this.sql(q);
       this.sql("CREATE TABLE blobs (id TEXT PRIMARY KEY, kind TEXT NOT NULL, slot INTEGER NOT NULL, bytes BLOB NOT NULL, created INTEGER NOT NULL)");
       this.sql("CREATE TABLE tickets (h TEXT PRIMARY KEY, slot INTEGER NOT NULL, exp INTEGER NOT NULL)");
       this.sql("CREATE TABLE answers (seq INTEGER NOT NULL, slot INTEGER NOT NULL, json TEXT NOT NULL, PRIMARY KEY (seq, slot))");
@@ -468,7 +492,74 @@ export class SpaceDO extends DurableObject<AppEnv> {
       postcards: this.cards().map((c) => this.cardView(c, slot)),
       rolls: this.allowance(slot, road, now),
       arcade: { hunt: huntView(this.hunt(m), slot), trivia: triviaView(this.trivia(m), slot) },
+      games: this.gamesView(slot, now),
     };
+  }
+
+  // ---------- arcade games ----------
+
+  private game(id: string): Game | null {
+    const r = this.sql("SELECT json FROM games WHERE id=?", id).toArray()[0];
+    return r ? (JSON.parse(r.json as string) as Game) : null;
+  }
+
+  /** Persist the Game row and the turn that produced it, then keep only the newest finished Games. */
+  private saveGame(g: Game, author: Slot, payload: unknown) {
+    const turn = turnOf(g);
+    this.sql(
+      `INSERT INTO games(id, type, status, turn, created_by, created_at, updated_at, wake_at, json) VALUES (?,?,?,?,?,?,?,?,?)
+       ON CONFLICT(id) DO UPDATE SET status=excluded.status, turn=excluded.turn, updated_at=excluded.updated_at, wake_at=excluded.wake_at, json=excluded.json`,
+      g.id,
+      g.state.type,
+      g.status,
+      turn === null ? null : String(turn),
+      g.createdBy,
+      g.createdAt,
+      g.updatedAt,
+      wakeAt(g) !== null && wakeAt(g)! > this.now() ? wakeAt(g) : null,
+      JSON.stringify(g),
+    );
+    const n = (this.sql("SELECT COALESCE(MAX(n), 0) AS n FROM game_turns WHERE game=?", g.id).one().n as number) + 1;
+    this.sql("INSERT INTO game_turns(game, n, author, at, payload) VALUES (?,?,?,?,?)", g.id, n, author, g.updatedAt, JSON.stringify(payload));
+    if (g.status !== "active") {
+      const old = this.sql("SELECT id FROM games WHERE status != 'active' ORDER BY updated_at DESC LIMIT -1 OFFSET ?", MAX_PAST_GAMES)
+        .toArray()
+        .map((r) => r.id as string);
+      for (const id of old) {
+        this.sql("DELETE FROM game_turns WHERE game=?", id);
+        this.sql("DELETE FROM games WHERE id=?", id);
+      }
+    }
+  }
+
+  private gamesView(slot: Slot, now: number): GamesView {
+    const load = (q: string) => this.sql(q).toArray().map((r) => gameView(JSON.parse(r.json as string) as Game, slot, now));
+    return {
+      active: load("SELECT json FROM games WHERE status='active' ORDER BY updated_at DESC"),
+      past: load(`SELECT json FROM games WHERE status='completed' ORDER BY updated_at DESC LIMIT ${MAX_PAST_GAMES}`),
+    };
+  }
+
+  /** GAME_START / GAME_MOVE / GAME_PUT_AWAY. The engine decides; this only loads, saves and maps errors. */
+  private playGame(slot: Slot, intent: Extract<IntentX, { type: "GAME_START" | "GAME_MOVE" | "GAME_PUT_AWAY" }>, now: number): Handled {
+    let r: GameResult;
+    if (intent.type === "GAME_START") {
+      const active = this.sql("SELECT COUNT(*) AS n FROM games WHERE status='active'").one().n as number;
+      if (active >= MAX_ACTIVE_GAMES) return fail("bad_request");
+      const receiverTz = this.partners()[other(slot)].tz;
+      if (!receiverTz) return fail("not_ready");
+      r = startGame(intent.game, slot, { id: randomHex(8), now, receiverTz, isPrompt: (id) => SWAP_IDS.has(id) });
+    } else {
+      const g = this.game(intent.game);
+      if (!g) return fail("bad_request");
+      r = intent.type === "GAME_MOVE" ? moveGame(g, slot, intent.move, now) : putAwayGame(g, slot, now);
+    }
+    if (!r.ok) return fail(r.error);
+    this.saveGame(r.game, slot, intent.type === "GAME_START" ? intent.game : intent.type === "GAME_MOVE" ? intent.move : { putAway: true });
+    // Content-free push to the other Partner only when it is now their move (never for putting a Game away).
+    const t = turnOf(r.game);
+    const theirMove = t === other(slot) || t === "either";
+    return { ok: true, notify: intent.type !== "GAME_PUT_AWAY" && (theirMove || r.game.status === "completed") };
   }
 
   // ---------- arcade ----------
@@ -563,7 +654,10 @@ export class SpaceDO extends DurableObject<AppEnv> {
     const replied = this.cards().some((c) => c.from !== slot && c.replies.some((r) => r.from === slot && dayKey(r.at, tz) === today));
     if (replied) bonuses.push("postcard");
     // One Arcade bonus a day, however many rounds: a reward for meeting, not for grinding.
-    const done = [this.hunt(m).doneAt, this.trivia(m).doneAt].some((t) => t !== null && dayKey(t, tz) === today);
+    const finished = this.sql("SELECT updated_at FROM games WHERE status='completed' AND updated_at >= ?", now - 2 * DAY)
+      .toArray()
+      .map((r) => r.updated_at as number);
+    const done = [this.hunt(m).doneAt, this.trivia(m).doneAt, ...finished].some((t) => t !== null && dayKey(t, tz) === today);
     if (done) bonuses.push("arcade");
     const used = rollsToday(road, slot, now);
     return { used: Number.isFinite(used) ? used : 1, allowed: 1 + bonuses.length, bonuses };
@@ -602,6 +696,12 @@ export class SpaceDO extends DurableObject<AppEnv> {
       case "TRIVIA_ANSWER":
       case "ARCADE_NEXT":
         return raw as unknown as IntentX; // field-level checks happen in the handlers
+      case "GAME_START":
+      case "GAME_MOVE":
+      case "GAME_PUT_AWAY": {
+        const r = GameIntentSchema.safeParse(raw); // Zod: shape, lengths, cleaned text
+        return r.success ? r.data : null;
+      }
       default:
         return null;
     }
@@ -911,6 +1011,11 @@ export class SpaceDO extends DurableObject<AppEnv> {
         return fail("bad_request");
       }
 
+      case "GAME_START":
+      case "GAME_MOVE":
+      case "GAME_PUT_AWAY":
+        return this.playGame(slot, intent, now);
+
       case "KEEP_GOING": {
         if (m.duration === null || m.expiresAt === null) return fail("bad_request");
         if (m.keepGoing.includes(slot)) return { ok: true, notify: false, broadcast: false };
@@ -1190,8 +1295,11 @@ export class SpaceDO extends DurableObject<AppEnv> {
 
   // ---------- lifecycle ----------
 
-  private nextEvent(m: Meta): { at: number; kind: "warn48" | "warn24" | "expire" | "delete" | "invite" | "abandon" | "gc" | "fade" } | null {
-    const ev: { at: number; kind: "warn48" | "warn24" | "expire" | "delete" | "invite" | "abandon" | "gc" | "fade" }[] = [];
+  private nextEvent(m: Meta): { at: number; kind: "warn48" | "warn24" | "expire" | "delete" | "invite" | "abandon" | "gc" | "fade" | "reveal" } | null {
+    const ev: { at: number; kind: "warn48" | "warn24" | "expire" | "delete" | "invite" | "abandon" | "gc" | "fade" | "reveal" }[] = [];
+    // A sealed Envelope opening: nothing changes in storage at that instant, so wake up to tell the receiver.
+    const reveal = this.sql("SELECT MIN(wake_at) AS w FROM games WHERE wake_at IS NOT NULL").one().w as number | null;
+    if (reveal !== null && m.status === "active") ev.push({ at: reveal, kind: "reveal" });
     const oldest = this.sql(`SELECT MIN(created) AS c FROM blobs WHERE ${UNREFERENCED}`).one().c as number | null;
     if (oldest !== null) ev.push({ at: oldest + BLOB_GRACE_MS, kind: "gc" });
     const fade = this.nextFade();
@@ -1267,6 +1375,14 @@ export class SpaceDO extends DurableObject<AppEnv> {
         case "fade":
           if (this.fadePhotos(now)) this.afterChange(null);
           break;
+        case "reveal": {
+          const due = this.sql("SELECT created_by FROM games WHERE wake_at IS NOT NULL AND wake_at <= ?", now).toArray();
+          this.sql("UPDATE games SET wake_at=NULL WHERE wake_at IS NOT NULL AND wake_at <= ?", now);
+          const receivers = new Set(due.map((r) => other(r.created_by as Slot)));
+          this.afterChange(null);
+          for (const to of receivers) this.afterChange(to, false);
+          break;
+        }
         case "abandon":
           await this.wipe();
           return;

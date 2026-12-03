@@ -2,7 +2,16 @@
   "name": "@amorly/protocol",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
-  "scripts": { "typecheck": "tsc -p .", "test": "echo no tests" },
-  "dependencies": { "@amorly/engine": "workspace:*" }
+  "exports": {
+    ".": "./src/index.ts",
+    "./games": "./src/games.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "echo no tests"
+  },
+  "dependencies": {
+    "@amorly/engine": "workspace:*",
+    "zod": "4.6.7"
+  }
 }

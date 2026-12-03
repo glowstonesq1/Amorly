@@ -1,5 +1,5 @@
 export * from "./types";
-export { dayKey, isValidTimezone } from "./day";
+export { addDays, calendarDate, dayKey, instantAt, isValidTimezone } from "./day";
 export {
   BOND_MAX,
   BOND_MIN,
@@ -51,3 +51,29 @@ export {
   type TriviaPick,
   type TriviaRound,
 } from "./arcade";
+export {
+  ENVELOPE_HOUR,
+  ENVELOPE_MAX_DAYS,
+  GAME_TYPES,
+  MAX_ACTIVE_GAMES,
+  STORY_LENGTH,
+  envelopeRange,
+  gameView,
+  moveGame,
+  putAwayGame,
+  startGame,
+  turnOf,
+  wakeAt,
+  type Game,
+  type GameError,
+  type GameMove,
+  type GameResult,
+  type GameStart,
+  type GameState,
+  type GameStatus,
+  type GameType,
+  type GamesView,
+  type GameView,
+  type StartContext,
+  type Turn,
+} from "./games";

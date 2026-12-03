@@ -2541,3 +2541,211 @@ a.tile-card:hover {
     padding: 12px;
   }
 }
+
+/* ---------- Arcade Games (shelf on Today, /games) ---------- */
+/* Same grid, radius and gaps as the Arcade above; tiles are links, so they reuse .game-card/.game-head. */
+.games-head {
+  justify-content: space-between;
+  align-items: center;
+}
+.game-tile .game-head {
+  min-height: 112px;
+}
+.game-tile[data-turn="me"] {
+  border-color: color-mix(in srgb, var(--p0) 55%, var(--line));
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--p0) 35%, transparent), var(--shadow);
+}
+.game-tile[data-turn="reveal"] {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--p1) 22%, var(--card)), var(--card) 65%);
+}
+/* Their move: a slow breath on the glyph. A reminder it's alive, never an alarm. */
+.game-tile[data-turn="them"] .game-glyph {
+  animation: breathe 3.2s ease-in-out infinite;
+}
+.game-new {
+  border-style: dashed;
+  border-color: var(--line-strong);
+  background: transparent;
+  box-shadow: none;
+}
+.game-new[data-wide] {
+  grid-column: 1 / -1;
+  border-style: solid;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--p0) 8%, var(--card)), var(--card) 60%);
+}
+.games-all {
+  justify-self: start;
+}
+.start-pick {
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.start-pick[data-on] {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1.5px var(--ink), var(--shadow);
+}
+.start-shuffle {
+  justify-self: start;
+  min-height: 48px;
+  padding: 0;
+}
+.past-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.game-screen-head {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  align-items: center;
+}
+.game-screen-head .game-glyph {
+  grid-row: span 3;
+}
+.game-sheet {
+  border-radius: 22px;
+  animation: rise 0.22s ease-out;
+}
+.answer-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.answer-pair figure {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--paper);
+  border-top: 4px solid var(--p0);
+  animation: rise 0.3s ease-out;
+}
+.answer-pair figure[data-p="1"] {
+  border-top-color: var(--p1);
+}
+.answer-pair figure[data-locked] {
+  border-top-color: var(--line-strong);
+  color: var(--ink-2);
+}
+.answer-pair blockquote {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-size: 1.35rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.clues {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  counter-reset: clue;
+}
+.clue {
+  counter-increment: clue;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--paper);
+  font-family: var(--font-hand);
+  font-size: 1.35rem;
+  animation: rise 0.25s ease-out;
+}
+.clue::before {
+  content: counter(clue);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.clue[data-hidden] {
+  background: repeating-linear-gradient(135deg, var(--paper) 0 10px, var(--paper-2) 10px 20px);
+}
+.clue-guess {
+  font-weight: 700;
+}
+.story-page {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--paper);
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  line-height: 1.5;
+}
+.story-line {
+  text-decoration: underline 2px;
+  text-underline-offset: 5px;
+  text-decoration-color: color-mix(in srgb, var(--p0) 45%, transparent);
+}
+.story-line[data-p="1"] {
+  text-decoration-color: color-mix(in srgb, var(--p1) 70%, transparent);
+}
+.story-page[data-done] .story-line {
+  text-decoration: none;
+}
+.envelope {
+  display: grid;
+  place-items: center;
+  min-height: 140px;
+  padding: 18px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--p1) 16%, var(--card));
+  border: 1.5px solid color-mix(in srgb, var(--p1) 40%, var(--line));
+}
+.envelope[data-sealed] {
+  background:
+    linear-gradient(to bottom right, transparent 49.5%, color-mix(in srgb, var(--p1) 35%, var(--line)) 50%, transparent 50.5%),
+    linear-gradient(to bottom left, transparent 49.5%, color-mix(in srgb, var(--p1) 35%, var(--line)) 50%, transparent 50.5%),
+    color-mix(in srgb, var(--p1) 16%, var(--card));
+}
+.envelope-seal span {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--p0);
+  color: var(--on-p0);
+  font-size: 1.4rem;
+}
+.envelope-text {
+  font-family: var(--font-hand);
+  font-size: 1.5rem;
+  line-height: 1.2;
+  text-align: center;
+  animation: rise 0.35s ease-out;
+}
+@keyframes breathe {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.06;
+  }
+}
+@media (min-width: 900px) {
+  .past-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-tile[data-turn="them"] .game-glyph,
+  .game-sheet,
+  .answer-pair figure,
+  .clue,
+  .envelope-text {
+    animation: none;
+  }
+}

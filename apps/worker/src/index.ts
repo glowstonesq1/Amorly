@@ -21,6 +21,7 @@ const STATUS: Partial<Record<ApiErrorCode, number>> = {
   bad_request: 400,
   read_only: 403,
   not_ready: 409,
+  not_your_turn: 409,
 };
 
 function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {

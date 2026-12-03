@@ -1,7 +1,7 @@
 import type { CompanionKind, RoadContent } from "@amorly/engine";
 import { Pack, TOKENS, type Token } from "./schema";
 
-export { Pack, type CompanionBeat, type DailyPrompt, type Ending, type HuntPrompt, type Tile, type TriviaQuestion } from "./schema";
+export { Pack, type CompanionBeat, type DailyPrompt, type Ending, type GamePrompt, type HuntPrompt, type Tile, type TriviaQuestion } from "./schema";
 export { lintPack, type Issue } from "./lint-rules";
 
 /** Parse and validate a pack. Throws a ZodError listing every problem. */
